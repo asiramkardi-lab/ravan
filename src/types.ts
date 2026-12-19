@@ -3,6 +3,7 @@ export type NavTab =
   | 'companion'
   | 'breathe'
   | 'journal'
+  | 'library'
   | 'culture'
   | 'special'
   | 'admin';
@@ -182,7 +183,7 @@ export interface BreathingPreset {
 }
 
 export interface SoundTrack {
-  id: 'rain' | 'sea' | 'forest' | 'fire' | 'samovar' | 'metro' | 'desert';
+  id: 'rain' | 'sea' | 'forest' | 'fire' | 'samovar' | 'bazaar' | 'metro' | 'desert';
   title: string;
   subtitle: string;
   image?: string;
@@ -222,5 +223,51 @@ export interface MentalHealthTip {
   summary: string;
   practice: string;
   readTime: string;
+}
+
+export interface SleepStory {
+  id: string;
+  title: string;
+  subtitle: string;
+  durationLabel: string;
+  recommendedSound: SoundTrack['id'];
+  paragraphs: string[];
+}
+
+export interface GuidedCourse {
+  id: string;
+  title: string;
+  subtitle: string;
+  durationLabel: string;
+  days: Array<{day: number; title: string; practice: string; durationMin: number}>;
+}
+
+export interface CompanionPetState {
+  name: string;
+  points: number;
+  streakDays: number;
+  lastActiveDate: string; // YYYY-MM-DD
+  missedDate: string; // YYYY-MM-DD eligible for repair
+  repairsUsedThisMonth: number;
+  equippedAccessory: string;
+  unlockedAccessories: string[];
+  seasonalActions: number;
+}
+
+export interface ReminderSettings {
+  morningEnabled: boolean;
+  morningTime: string;
+  breathEnabled: boolean;
+  breathIntervalHours: number;
+  lastBreathAckAt: string;
+  browserPermission: 'default' | 'granted' | 'denied';
+}
+
+export interface AppNotice {
+  id: string;
+  dateLabel: string;
+  category: string;
+  title: string;
+  body: string;
 }
 

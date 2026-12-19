@@ -5,16 +5,19 @@ import {
   Anchor,
   ArrowLeft,
   BarChart3,
+  Bell,
   BookOpen,
   BookOpenText,
   Brain,
   Check,
   CloudRain,
   Compass,
+  Feather,
   Flame,
   GraduationCap,
   Heart,
   HeartHandshake,
+  LifeBuoy,
   Lightbulb,
   MessageCircleHeart,
   Moon,
@@ -35,12 +38,16 @@ import {
   SEVEN_DAY_PLANS,
 } from '../data/persianContent';
 import {toPersianDigits} from '../lib/storage';
-import type {MoodEntry, MoodId, NavTab, SevenDayPlanState} from '../types';
+import type {CompanionPetState, MoodEntry, MoodId, NavTab, SevenDayPlanState} from '../types';
 
 interface HeroOverviewProps {
   onNavigate: (tab: NavTab) => void;
   onQuickJump: (tab: NavTab, subTab?: string) => void;
   onStartNightMode: () => void;
+  onOpenSos: (view?: 'sos' | 'winddown') => void;
+  onMidnightWake: () => void;
+  petState: CompanionPetState;
+  unreadNoticesCount: number;
   latestMood: MoodEntry | undefined;
   onQuickMood?: (mood: MoodId) => void;
   breathingSessions: number;
@@ -99,6 +106,10 @@ export function HeroOverview({
   onNavigate,
   onQuickJump,
   onStartNightMode,
+  onOpenSos,
+  onMidnightWake,
+  petState,
+  unreadNoticesCount,
   latestMood,
   onQuickMood,
   breathingSessions,
@@ -135,6 +146,30 @@ export function HeroOverview({
 
   const calmTiles: IconTileItem[] = [
     {
+      id: 'sos',
+      label: 'آرامش فوری',
+      sublabel: 'یک ضربه · ۹۰ ثانیه',
+      icon: LifeBuoy,
+      tintClass: TONE_CLAY,
+      onClick: () => onOpenSos('sos'),
+    },
+    {
+      id: 'midnight',
+      label: 'بیداری شبانه',
+      sublabel: 'تاریک و باران',
+      icon: Moon,
+      tintClass: TONE_SLATE,
+      onClick: onMidnightWake,
+    },
+    {
+      id: 'winddown',
+      label: 'رها کردن روز',
+      sublabel: '۳ دقیقه قبل خواب',
+      icon: Sun,
+      tintClass: TONE_GOLD,
+      onClick: () => onOpenSos('winddown'),
+    },
+    {
       id: 'breath',
       label: 'تمرین نفس',
       sublabel: `${toPersianDigits(breathingSessions)} جلسه`,
@@ -145,7 +180,7 @@ export function HeroOverview({
     {
       id: 'sound',
       label: 'صدای آرامش',
-      sublabel: 'باران، دریا، آتش',
+      sublabel: 'باران، بازار، سماور',
       icon: CloudRain,
       tintClass: TONE_SLATE,
       onClick: () => onQuickJump('breathe', 'sound'),
@@ -176,11 +211,19 @@ export function HeroOverview({
     },
     {
       id: 'night',
-      label: 'حالت شبانه',
+      label: 'گفتگوی نیمه‌شب',
       sublabel: 'ساعت ۳ صبح',
-      icon: Moon,
+      icon: MessageCircleHeart,
       tintClass: TONE_SLATE,
       onClick: onStartNightMode,
+    },
+    {
+      id: 'stories',
+      label: 'داستان خواب',
+      sublabel: 'قصه‌های صوتی فارسی',
+      icon: BookOpen,
+      tintClass: TONE_GOLD,
+      onClick: () => onQuickJump('library', 'stories'),
     },
   ];
 
@@ -343,6 +386,33 @@ export function HeroOverview({
       onClick: () => onQuickJump('special', 'senior'),
     },
     {
+      id: 'courses',
+      label: 'دوره‌های مدیتیشن',
+      sublabel: '۷ و ۱۰ روزه',
+      icon: GraduationCap,
+      tintClass: TONE_PINE,
+      onClick: () => onQuickJump('library', 'courses'),
+    },
+    {
+      id: 'pet',
+      label: 'گنجشک نَفَس',
+      sublabel: `سری ${toPersianDigits(petState.streakDays)} روزه`,
+      icon: Feather,
+      tintClass: TONE_GOLD,
+      onClick: () => onQuickJump('library', 'pet'),
+    },
+    {
+      id: 'notices',
+      label: 'پیام‌ها و یادآور',
+      sublabel:
+        unreadNoticesCount > 0
+          ? `${toPersianDigits(unreadNoticesCount)} پیام تازه`
+          : 'تنظیم یادآور صبح',
+      icon: Bell,
+      tintClass: TONE_SLATE,
+      onClick: () => onQuickJump('library', 'notices'),
+    },
+    {
       id: 'family',
       label: 'حلقه خانواده',
       sublabel: 'حال عزیزان',
@@ -466,6 +536,14 @@ export function HeroOverview({
               >
                 <Wind className="h-3.5 w-3.5" />
                 <span>تنفس سریع</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenSos('sos')}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-full border border-[#E5CF9F]/45 bg-[#D9BA7C]/20 px-4 py-1.5 text-xs font-semibold text-[#F4E1B5] hover:bg-[#D9BA7C]/30 transition-colors cursor-pointer"
+              >
+                <LifeBuoy className="h-3.5 w-3.5" />
+                <span>آرامش فوری</span>
               </button>
             </div>
           </div>

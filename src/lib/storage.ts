@@ -2,6 +2,7 @@ import type {
   BreathingStats,
   CbtEntry,
   ChatMessage,
+  CompanionPetState,
   CustomCopingCard,
   DiaryEntry,
   EstekharehEntry,
@@ -10,6 +11,7 @@ import type {
   KonkoorProgress,
   MoodEntry,
   PrivacySettings,
+  ReminderSettings,
   ScreeningRecord,
   SevenDayPlanState,
   SleepEntry,
@@ -36,6 +38,10 @@ export const STORAGE_KEYS = {
   diary: 'nafas_diary_v1',
   wellnessPlan: 'nafas_hana_plan_v1',
   savedTips: 'nafas_saved_tips_v1',
+  petState: 'nafas_pet_v1',
+  courseProgress: 'nafas_courses_v1',
+  reminders: 'nafas_reminders_v1',
+  readNotices: 'nafas_read_notices_v1',
   theme: 'nafas_theme_v1',
 } as const;
 
@@ -47,6 +53,10 @@ export const STORAGE_LABELS: Record<string, string> = {
   [STORAGE_KEYS.diary]: 'دفتر خاطرات شخصی',
   [STORAGE_KEYS.wellnessPlan]: 'برنامه ۷ روزه اختصاصی',
   [STORAGE_KEYS.savedTips]: 'دانستنی‌های ذخیره‌شده',
+  [STORAGE_KEYS.petState]: 'همراه مجازی و سری پیوسته',
+  [STORAGE_KEYS.courseProgress]: 'پیشرفت دوره‌های مدیتیشن',
+  [STORAGE_KEYS.reminders]: 'تنظیمات یادآور صبحگاهی و تنفس',
+  [STORAGE_KEYS.readNotices]: 'پیام‌های خوانده‌شده نَفَس',
   [STORAGE_KEYS.cbt]: 'برگه‌های بازنگری افکار',
   [STORAGE_KEYS.chat]: 'تاریخچه گفتگو با همراه',
   [STORAGE_KEYS.family]: 'حلقه خانواده محلی',
@@ -111,6 +121,27 @@ export const DEFAULT_KONKOOR: KonkoorProgress = {
 export const DEFAULT_BREATHING: BreathingStats = {
   totalSessions: 0,
   lastSessionDate: null,
+};
+
+export const DEFAULT_PET_STATE: CompanionPetState = {
+  name: 'گنجشک نَفَس',
+  points: 0,
+  streakDays: 0,
+  lastActiveDate: '',
+  missedDate: '',
+  repairsUsedThisMonth: 0,
+  equippedAccessory: 'none',
+  unlockedAccessories: ['none'],
+  seasonalActions: 0,
+};
+
+export const DEFAULT_REMINDERS: ReminderSettings = {
+  morningEnabled: false,
+  morningTime: '08:00',
+  breathEnabled: false,
+  breathIntervalHours: 3,
+  lastBreathAckAt: '',
+  browserPermission: 'default',
 };
 
 export const loadMoods = (): MoodEntry[] => safeReadArray<MoodEntry>(STORAGE_KEYS.moods);
@@ -234,6 +265,58 @@ export const saveWellnessPlan = (plan: SevenDayPlanState | null) => {
     // ignore storage errors
   }
 };
+
+export const loadPetState = (): CompanionPetState => {
+  const merged = safeReadObject<CompanionPetState>(STORAGE_KEYS.petState, DEFAULT_PET_STATE);
+  return {
+    ...DEFAULT_PET_STATE,
+    ...merged,
+    points: typeof merged.points === 'number' && Number.isFinite(merged.points) ? merged.points : 0,
+    streakDays:
+      typeof merged.streakDays === 'number' && Number.isFinite(merged.streakDays)
+        ? merged.streakDays
+        : 0,
+    unlockedAccessories: Array.isArray(merged.unlockedAccessories)
+      ? merged.unlockedAccessories.filter((x) => typeof x === 'string')
+      : ['none'],
+    seasonalActions:
+      typeof merged.seasonalActions === 'number' && Number.isFinite(merged.seasonalActions)
+        ? merged.seasonalActions
+        : 0,
+  };
+};
+export const savePetState = (state: CompanionPetState) => safeWrite(STORAGE_KEYS.petState, state);
+
+export const loadCourseProgress = (): Record<string, number[]> => {
+  const raw = safeRead<unknown>(STORAGE_KEYS.courseProgress, {});
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, number[]> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (Array.isArray(v)) out[k] = v.filter((n) => typeof n === 'number');
+  }
+  return out;
+};
+export const saveCourseProgress = (map: Record<string, number[]>) =>
+  safeWrite(STORAGE_KEYS.courseProgress, map);
+
+export const loadReminders = (): ReminderSettings => {
+  const merged = safeReadObject<ReminderSettings>(STORAGE_KEYS.reminders, DEFAULT_REMINDERS);
+  return {
+    ...DEFAULT_REMINDERS,
+    ...merged,
+    morningEnabled: Boolean(merged.morningEnabled),
+    breathEnabled: Boolean(merged.breathEnabled),
+    breathIntervalHours:
+      typeof merged.breathIntervalHours === 'number' && merged.breathIntervalHours > 0
+        ? merged.breathIntervalHours
+        : 3,
+  };
+};
+export const saveReminders = (r: ReminderSettings) => safeWrite(STORAGE_KEYS.reminders, r);
+
+export const loadReadNotices = (): string[] =>
+  safeReadArray<string>(STORAGE_KEYS.readNotices).filter((id) => typeof id === 'string');
+export const saveReadNotices = (ids: string[]) => safeWrite(STORAGE_KEYS.readNotices, ids);
 
 export function getTodayIsoDate(): string {
   const now = new Date();

@@ -207,7 +207,7 @@ export function ProfileAndAdminView() {
       }
       if (data.config) setConfig(data.config);
       if (data.envStatus) setEnvStatus(data.envStatus);
-      setFeedback('تنظیمات مدل، ایجنت‌ها و صوت ذخیره شد.');
+      setFeedback('تنظیمات دستیار، راهنماها و صدا ذخیره شد.');
       window.setTimeout(() => setFeedback(''), 3000);
     } catch {
       setErrorMsg('خطا در ذخیره تنظیمات.');
@@ -224,7 +224,7 @@ export function ProfileAndAdminView() {
       const data = (await res.json()) as {config?: RuntimeConfig; envStatus?: EnvStatus};
       if (data.config) setConfig(data.config);
       if (data.envStatus) setEnvStatus(data.envStatus);
-      setFeedback('تنظیمات به مقادیر پیش‌فرض فایل .env برگردانده شد.');
+      setFeedback('تنظیمات به حالت اولیه برگشت.');
     } catch {
       setErrorMsg('خطا در بازگردانی تنظیمات.');
     } finally {
@@ -298,11 +298,11 @@ export function ProfileAndAdminView() {
       {envStatus && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-b border-[#E5DDD0]/85 dark:border-[#23332F]/85 pb-6 text-xs sm:text-sm">
           <div className="space-y-1">
-            <p className="text-[#56605D] dark:text-[#9BA8A4]">کلید اتصال هوش مصنوعی روی سرور</p>
+            <p className="text-[#56605D] dark:text-[#9BA8A4]">وضعیت اتصال به همراه هوشمند</p>
             <p className={`font-semibold ${envStatus.llmConfigured ? 'text-[#155249] dark:text-[#7CC4B4]' : 'text-[#94473A] dark:text-[#E59D90]'}`}>
               {envStatus.llmConfigured
                 ? `متصل (${envStatus.llmEnvHost})`
-                : 'تنظیم نشده — کلید را در فایل تنظیمات سرور قرار دهید'}
+                : 'هنوز وصل نشده — در تنظیمات قرار داده شود'}
             </p>
           </div>
           <div className="space-y-1">
@@ -377,16 +377,16 @@ export function ProfileAndAdminView() {
                 {toPersianDigits(usage.totals.totalRequests)}
               </p>
               <p className="text-[11px] text-[#6E7774] dark:text-[#889692] tabular-nums">
-                {toPersianDigits(usage.totals.errorCount)} خطا · {toPersianDigits(usage.totals.safetyIntercepts)} پایش ایمنی
+                {toPersianDigits(usage.totals.errorCount)} خطا · {toPersianDigits(usage.totals.safetyIntercepts)} مراقبت ایمنی
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-xs text-[#56605D] dark:text-[#9BA8A4]">مجموع توکن‌ها</p>
+              <p className="text-xs text-[#56605D] dark:text-[#9BA8A4]">مجموع مصرف متن</p>
               <p className="text-2xl sm:text-3xl font-bold text-[#155249] dark:text-[#7CC4B4] tabular-nums">
                 {toPersianDigits(usage.totals.totalTokens)}
               </p>
               <p className="text-[11px] text-[#6E7774] dark:text-[#889692] tabular-nums">
-                ورودی {toPersianDigits(usage.totals.totalPromptTokens)} · خروجی {toPersianDigits(usage.totals.totalCompletionTokens)}
+                پیام {toPersianDigits(usage.totals.totalPromptTokens)} · پاسخ {toPersianDigits(usage.totals.totalCompletionTokens)}
               </p>
             </div>
             <div className="space-y-1">
@@ -405,7 +405,7 @@ export function ProfileAndAdminView() {
                 ${usage.totals.totalCostUsd.toFixed(4)}
               </p>
               <p className="text-[11px] text-[#6E7774] dark:text-[#889692]">
-                بر اساس تعرفه پنل مدیریت مدل
+                بر اساس نرخ نوشته‌شده در تنظیمات
               </p>
             </div>
           </div>
@@ -414,7 +414,7 @@ export function ProfileAndAdminView() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-7 space-y-4">
               <h2 className="text-sm font-semibold text-[#18211F] dark:text-[#F0ECE4]">
-                مصرف توکن در ۷ روز اخیر
+                میزان مصرف ۷ روز اخیر
               </h2>
               <div className="grid grid-cols-7 gap-3 items-end h-40 pt-4 border-b border-[#E5DDD0]/85 dark:border-[#23332F]/85">
                 {usage.daily.map((d) => {
@@ -466,7 +466,7 @@ export function ProfileAndAdminView() {
                         </p>
                       </div>
                       <span className="font-semibold text-[#155249] dark:text-[#7CC4B4] tabular-nums">
-                        {toPersianDigits(a.tokens)} توکن
+                        {toPersianDigits(a.tokens)} واحد
                       </span>
                     </div>
                   ))}
@@ -479,7 +479,7 @@ export function ProfileAndAdminView() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-semibold text-[#18211F] dark:text-[#F0ECE4]">
-                لاگ دقیق درخواست‌ها
+                ریز گزارش گفتگوها
               </h2>
               <div className="flex items-center gap-2">
                 <button
@@ -488,7 +488,7 @@ export function ProfileAndAdminView() {
                   className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[#D5C9B6] dark:border-[#2A3E39] px-3 py-1.5 text-xs text-[#18211F] dark:text-[#F0ECE4] cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  <span>بروزرسانی</span>
+                  <span>تازه کردن</span>
                 </button>
                 <button
                   type="button"
@@ -496,7 +496,7 @@ export function ProfileAndAdminView() {
                   className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[#D5C9B6] dark:border-[#2A3E39] px-3 py-1.5 text-xs text-[#18211F] dark:text-[#F0ECE4] cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>دریافت گزارش</span>
+                  <span>ذخیره گزارش</span>
                 </button>
                 {!confirmClearLog ? (
                   <button
@@ -505,7 +505,7 @@ export function ProfileAndAdminView() {
                     className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs text-[#94473A] dark:text-[#E59D90] hover:bg-[#F7E9E5] dark:hover:bg-[#32201C] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>پاک کردن لاگ</span>
+                    <span>پاک کردن گزارش</span>
                   </button>
                 ) : (
                   <div className="flex items-center gap-1.5">
@@ -530,7 +530,7 @@ export function ProfileAndAdminView() {
 
             {usage.recent.length === 0 ? (
               <p className="text-sm text-[#56605D] dark:text-[#9BA8A4] py-6">
-                پس از اولین گفتگو با همراه هوشمند یا ابزارهای تحلیلی، جزئیات کامل توکن، زمان پاسخ و اسکیل‌های استفاده‌شده اینجا ثبت می‌شود.
+                بعد از اولین گفتگو با همراه، جزئیات میزان مصرف و زمان پاسخ اینجا نشان داده می‌شود.
               </p>
             ) : (
               <div className="overflow-x-auto border-y border-[#E5DDD0] dark:border-[#23332F]">
@@ -539,9 +539,9 @@ export function ProfileAndAdminView() {
                     <tr>
                       <th className="py-3 px-3 font-medium whitespace-nowrap">زمان</th>
                       <th className="py-3 px-3 font-medium whitespace-nowrap">راهنما</th>
-                      <th className="py-3 px-3 font-medium whitespace-nowrap">مدل</th>
-                      <th className="py-3 px-3 font-medium whitespace-nowrap">ورودی / خروجی</th>
-                      <th className="py-3 px-3 font-medium whitespace-nowrap">تأخیر</th>
+                      <th className="py-3 px-3 font-medium whitespace-nowrap">سامانه پاسخ‌گو</th>
+                      <th className="py-3 px-3 font-medium whitespace-nowrap">پیام / پاسخ</th>
+                      <th className="py-3 px-3 font-medium whitespace-nowrap">زمان پاسخ</th>
                       <th className="py-3 px-3 font-medium whitespace-nowrap">وضعیت</th>
                     </tr>
                   </thead>
@@ -580,7 +580,7 @@ export function ProfileAndAdminView() {
                             {row.status === 'ok'
                               ? 'موفق'
                               : row.status === 'safety_intercept'
-                                ? 'پایش ایمنی'
+                                ? 'مراقبت ایمنی'
                                 : `خطا (${row.errorCode || 'نامشخص'})`}
                           </span>
                         </td>
@@ -601,10 +601,10 @@ export function ProfileAndAdminView() {
           <section className="space-y-5 pb-8 border-b border-[#E5DDD0]/85 dark:border-[#23332F]/85">
             <div className="space-y-1">
               <h2 className="text-lg font-semibold text-[#18211F] dark:text-[#F0ECE4]">
-                تنظیمات سرویس هوش مصنوعی
+                تنظیمات اتصال همراه هوشمند
               </h2>
               <p className="text-xs sm:text-sm text-[#56605D] dark:text-[#9BA8A4]">
-                کلید دسترسی فقط روی سرور نگهداری می‌شود و هرگز در این صفحه دریافت یا نمایش داده نمی‌شود.
+                کلید دسترسی امن نگهداری می‌شود و در این صفحه نمایش داده نمی‌شود.
               </p>
             </div>
 
@@ -660,7 +660,7 @@ export function ProfileAndAdminView() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#4F5956] dark:text-[#B2BCB8]">
-                  شناسه مدل
+                  نام سامانه پاسخ‌گو
                 </label>
                 <input
                   type="text"
@@ -674,7 +674,7 @@ export function ProfileAndAdminView() {
               </div>
               <div className="space-y-1.5 md:col-span-2">
                 <label className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#4F5956] dark:text-[#B2BCB8]">
-                  <span>نشانی سرویس (فقط پیوندهای امن اینترنتی)</span>
+                  <span>نشانی اینترنتی سامانه</span>
                   <span className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="checkbox"
@@ -687,7 +687,7 @@ export function ProfileAndAdminView() {
                       }
                       className="accent-[#155249]"
                     />
-                    استفاده از نشانی قفل‌شده روی سرور
+                    استفاده از نشانی پیش‌فرض
                   </span>
                 </label>
                 <input
@@ -703,7 +703,7 @@ export function ProfileAndAdminView() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#4F5956] dark:text-[#B2BCB8] tabular-nums">
-                  حداکثر توکن خروجی ({toPersianDigits(config.llm.maxTokens)})
+                  حداکثر بلندی پاسخ ({toPersianDigits(config.llm.maxTokens)})
                 </label>
                 <input
                   type="number"
@@ -722,7 +722,7 @@ export function ProfileAndAdminView() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-[#4F5956] dark:text-[#B2BCB8]">
-                    تعرفه ورودی / 1K ($)
+                    هزینه هر هزار واحد پیام ($)
                   </label>
                   <input
                     type="number"
@@ -741,7 +741,7 @@ export function ProfileAndAdminView() {
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-[#4F5956] dark:text-[#B2BCB8]">
-                    تعرفه خروجی / 1K ($)
+                    هزینه هر هزار واحد پاسخ ($)
                   </label>
                   <input
                     type="number"
@@ -776,7 +776,7 @@ export function ProfileAndAdminView() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#4F5956] dark:text-[#B2BCB8]">
-                  مدل تبدیل صدا به متن
+                  بخش شنیدن صدا
                 </label>
                 <input
                   type="text"
@@ -790,7 +790,7 @@ export function ProfileAndAdminView() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#4F5956] dark:text-[#B2BCB8]">
-                  مدل تبدیل متن به صدا
+                  بخش خواندن متن
                 </label>
                 <input
                   type="text"
@@ -874,7 +874,7 @@ export function ProfileAndAdminView() {
                     />
 
                     <div className="flex items-center gap-3 text-xs text-[#56605D] dark:text-[#9BA8A4]">
-                      <span className="tabular-nums">میزان خلاقیت پاسخ: {toPersianDigits(agent.temperature.toFixed(2))}</span>
+                      <span className="tabular-nums">آزادی لحن پاسخ: {toPersianDigits(agent.temperature.toFixed(2))}</span>
                       <input
                         type="range"
                         min={0}
@@ -902,7 +902,7 @@ export function ProfileAndAdminView() {
           {/* Skills Registry */}
           <section className="space-y-4">
             <h2 className="text-lg font-semibold text-[#18211F] dark:text-[#F0ECE4]">
-              اسکیل‌ها و ابزارهای تخصصی
+              قابلیت‌ها و ابزارهای کمکی
             </h2>
             <div className="divide-y divide-[#E5DDD0] dark:divide-[#23332F] border-y border-[#E5DDD0] dark:border-[#23332F]">
               {config.skills.map((skill) => (
@@ -946,7 +946,7 @@ export function ProfileAndAdminView() {
                 className="min-h-[44px] inline-flex items-center gap-2 rounded-full bg-[#155249] dark:bg-[#7CC4B4] px-6 py-2.5 text-sm font-medium text-white dark:text-[#0C1412] cursor-pointer disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
-                <span>{saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات مدل'}</span>
+                <span>{saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات'}</span>
               </button>
               {feedback && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-[#155249] dark:text-[#7CC4B4]">

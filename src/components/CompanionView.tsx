@@ -139,7 +139,7 @@ export function CompanionView({
     if (!clean || loading) return;
 
     if (privacy.localOnlyMode) {
-      setErrorMsg('حالت کاملاً محلی فعال است و پیام به سرور ارسال نمی‌شود. برای گفتگو، این گزینه را از مرکز شفافیت داده‌ها خاموش کن.');
+      setErrorMsg('حالت بدون اینترنت روشن است و پیامی فرستاده نمی‌شود. برای گفتگو، این گزینه را از بخش حریم خصوصی خاموش کن.');
       return;
     }
 
@@ -183,7 +183,7 @@ export function CompanionView({
       };
 
       if (!res.ok) {
-        setErrorMsg(data.error || 'پاسخی دریافت نشد. تنظیمات دستیار را در بخش «تنظیمات و مصرف» بررسی کن.');
+        setErrorMsg(data.error || 'پاسخی نیامد. تنظیمات دستیار را در بخش «تنظیمات» بررسی کن.');
         setLoading(false);
         return;
       }
@@ -212,7 +212,7 @@ export function CompanionView({
         void speakPersian(replyText);
       }
     } catch {
-      setErrorMsg('ارتباط با سرور گفتگو برقرار نشد. چند لحظه دیگر دوباره تلاش کن.');
+      setErrorMsg('اتصال برقرار نشد. چند لحظه دیگر دوباره امتحان کن.');
     } finally {
       setLoading(false);
     }
@@ -331,14 +331,14 @@ export function CompanionView({
         <div className="rounded-2xl border border-[#DFD6C7] dark:border-[#223430] bg-[#EFEAE0]/70 dark:bg-[#14201E] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-sm text-[#18211F] dark:text-[#F0ECE4]">
             <ShieldCheck className="h-4 w-4 text-[#155249] dark:text-[#7CC4B4] shrink-0" />
-            <span>حالت کاملاً محلی روشن است؛ پیامی به سرور ارسال نمی‌شود.</span>
+            <span>حالت بدون اینترنت روشن است؛ هیچ پیامی فرستاده نمی‌شود.</span>
           </div>
           <button
             type="button"
             onClick={onOpenPrivacy}
             className="text-xs font-medium text-[#155249] dark:text-[#7CC4B4] underline whitespace-nowrap self-start sm:self-auto cursor-pointer"
           >
-            تغییر در شفافیت داده‌ها
+            تغییر در حریم خصوصی
           </button>
         </div>
       )}
@@ -352,7 +352,7 @@ export function CompanionView({
                 <p className="font-poetic text-2xl text-[#18211F] dark:text-[#F0ECE4]">
                   {mode === 'night-3am'
                     ? 'شب آرام است. اگر چیزی در ذهنت می‌چرخد، کوتاه برایم بنویس.'
-                    : 'هر چه در ذهنت هست بگو؛ سیستم هوشمندانه به ایجنت مناسب وصل می‌شود.'}
+                    : 'هر چه در ذهنت هست بنویس؛ همراه بهترین راهنما را برای حرفت انتخاب می‌کند.'}
                 </p>
                 <div className="flex flex-col gap-2.5 text-right">
                   {QUICK_STARTERS[mode].map((starter) => (
@@ -395,7 +395,7 @@ export function CompanionView({
                       {typeof m.totalTokens === 'number' && m.totalTokens > 0 && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">{toPersianDigits(m.totalTokens)} توکن</span>
+                          <span className="tabular-nums">{toPersianDigits(m.totalTokens)} واحد متن</span>
                         </>
                       )}
                       {typeof m.latencyMs === 'number' && m.latencyMs > 0 && (

@@ -473,7 +473,7 @@ export function JournalAndMoodView({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#E5DDD0]/85 dark:border-[#23332F]/85">
         <div className="space-y-2">
           <p className="text-xs text-[#56605D] dark:text-[#9BA8A4]">
-            تحلیل محلی روی دستگاه · گزارش هفتگی · نمودارهای روند
+            بررسی ساده روی دستگاه خودت · گزارش هفتگی · نمودارهای روند
           </p>
           <h1 className="font-poetic text-3xl sm:text-4xl font-bold text-[#18211F] dark:text-[#F4F0E8]">
             حال، خواب، تست‌ها و دفترچه قدردانی
@@ -483,9 +483,9 @@ export function JournalAndMoodView({
         <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-2xl bg-[#EFEAE0] dark:bg-[#14201E] border border-[#E5DDD0] dark:border-[#243631] self-start">
           {(
             [
-              {id: 'dashboard', label: 'حال و داشبورد'},
+              {id: 'dashboard', label: 'حال و گزارش'},
               {id: 'sleep', label: 'ثبت خواب'},
-              {id: 'tests', label: 'تست اضطراب و افسردگی'},
+              {id: 'tests', label: 'سنجش اضطراب و روحیه'},
               {id: 'journal', label: 'قدردانی و بازنگری فکر'},
             ] as const
           ).map((t) => (

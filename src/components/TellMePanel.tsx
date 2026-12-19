@@ -64,10 +64,10 @@ export function TellMePanel({moods, privacy}: TellMePanelProps) {
       if (data.result) {
         setResult(data.result);
       } else if (!res.ok) {
-        setErrorMsg(data.error || 'الان پاسخی دریافت نشد. تنظیمات دستیار را بررسی کنید یا دوباره تلاش کنید.');
+        setErrorMsg(data.error || 'الان پاسخی نیامد. چند لحظه دیگر دوباره امتحان کن.');
       }
     } catch {
-      setErrorMsg('ارتباط با سرویس برقرار نشد.');
+      setErrorMsg('اتصال برقرار نشد. چند لحظه دیگر دوباره امتحان کن.');
     } finally {
       setLoading(false);
     }

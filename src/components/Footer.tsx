@@ -29,9 +29,9 @@ export function Footer({isDark, onToggleTheme, onOpenPrivacy, localOnlyMode}: Fo
               className="sanctuary-card inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-xs font-medium text-[#18211F] dark:text-[#F0ECE4] hover:border-[#155249] dark:hover:border-[#7CC4B4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ShieldCheck className="h-4 w-4 text-[#155249] dark:text-[#7CC4B4]" />
-              <span>شفافیت داده‌ها</span>
+              <span>حریم خصوصی</span>
               <span className="text-[#56605D] dark:text-[#9BA8A4]">
-                · {localOnlyMode ? 'کاملاً محلی' : 'حریم خصوصی فعال'}
+                · {localOnlyMode ? 'فقط روی دستگاه' : 'ذخیره محلی'}
               </span>
             </button>
 
@@ -39,17 +39,17 @@ export function Footer({isDark, onToggleTheme, onOpenPrivacy, localOnlyMode}: Fo
               type="button"
               onClick={onToggleTheme}
               className="sanctuary-card inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-xs font-medium text-[#18211F] dark:text-[#F0ECE4] hover:border-[#155249] dark:hover:border-[#7CC4B4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              aria-label="تغییر حالت روز و شب"
+              aria-label="تغییر تم روشن و تاریک"
             >
               {isDark ? (
                 <>
                   <Sun className="h-4 w-4 text-[#D9BA7C]" />
-                  <span>حالت روز</span>
+                  <span>تم روشن</span>
                 </>
               ) : (
                 <>
                   <Moon className="h-4 w-4 text-[#155249]" />
-                  <span>حالت شب</span>
+                  <span>تم تاریک</span>
                 </>
               )}
             </button>

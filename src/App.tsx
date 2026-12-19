@@ -9,18 +9,25 @@ import {JournalAndMoodView} from './components/JournalAndMoodView';
 import {MiniSoundBar} from './components/MiniSoundBar';
 import {PrivacyCenterModal} from './components/PrivacyCenterModal';
 import {ProfileAndAdminView} from './components/ProfileAndAdminView';
+import {SanctuaryLibraryView, type LibrarySubTab} from './components/SanctuaryLibraryView';
+import {SosCalmModal} from './components/SosCalmModal';
 import {SpecialModesView} from './components/SpecialModesView';
+import {APP_NOTICES} from './data/persianContent';
 import {ambientAudio} from './lib/audioEngine';
 import {
   DEFAULT_BREATHING,
   DEFAULT_KONKOOR,
+  DEFAULT_PET_STATE,
   DEFAULT_PRIVACY,
+  DEFAULT_REMINDERS,
   STORAGE_KEYS,
   getAliveStatus,
+  getTodayIsoDate,
   loadAffirmFavs,
   loadBreathingStats,
   loadCbtEntries,
   loadChatHistory,
+  loadCourseProgress,
   loadCustomCopingCards,
   loadDiaryEntries,
   loadEstekharehHistory,
@@ -28,7 +35,10 @@ import {
   loadGoodThings,
   loadKonkoor,
   loadMoods,
+  loadPetState,
   loadPrivacy,
+  loadReadNotices,
+  loadReminders,
   loadSavedTips,
   loadScreenings,
   loadSleepLogs,
@@ -39,6 +49,7 @@ import {
   saveBreathingStats,
   saveCbtEntries,
   saveChatHistory,
+  saveCourseProgress,
   saveCustomCopingCards,
   saveDiaryEntries,
   saveEstekharehHistory,
@@ -46,7 +57,10 @@ import {
   saveGoodThings,
   saveKonkoor,
   saveMoods,
+  savePetState,
   savePrivacy,
+  saveReadNotices,
+  saveReminders,
   saveSavedTips,
   saveScreenings,
   saveSleepLogs,
@@ -58,6 +72,7 @@ import type {
   CbtEntry,
   ChatMessage,
   CompanionMode,
+  CompanionPetState,
   CustomCopingCard,
   DiaryEntry,
   EstekharehEntry,
@@ -68,6 +83,7 @@ import type {
   MoodId,
   NavTab,
   PrivacySettings,
+  ReminderSettings,
   ScreeningRecord,
   SevenDayPlanState,
   SleepEntry,
@@ -93,9 +109,16 @@ const ZERO_VOLUMES: Record<SoundTrack['id'], number> = {
   forest: 0,
   fire: 0,
   samovar: 0,
+  bazaar: 0,
   desert: 0,
   metro: 0,
 };
+
+function getYesterdayIsoDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
@@ -105,6 +128,9 @@ export default function App() {
   });
   const [isDark, setIsDark] = useState<boolean>(readInitialDark);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [sosOpen, setSosOpen] = useState(false);
+  const [sosView, setSosView] = useState<'sos' | 'winddown'>('sos');
+  const [dismissedReminder, setDismissedReminder] = useState(false);
 
   const [moods, setMoods] = useState<MoodEntry[]>(loadMoods);
   const [sleepLogs, setSleepLogs] = useState<SleepEntry[]>(loadSleepLogs);
@@ -124,6 +150,10 @@ export default function App() {
   const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(loadDiaryEntries);
   const [wellnessPlan, setWellnessPlan] = useState<SevenDayPlanState | null>(loadWellnessPlan);
   const [savedTips, setSavedTips] = useState<string[]>(loadSavedTips);
+  const [petState, setPetState] = useState<CompanionPetState>(loadPetState);
+  const [courseProgress, setCourseProgress] = useState<Record<string, number[]>>(loadCourseProgress);
+  const [reminders, setReminders] = useState<ReminderSettings>(loadReminders);
+  const [readNotices, setReadNotices] = useState<string[]>(loadReadNotices);
   const [aliveState, setAliveState] = useState(getAliveStatus);
 
   // Lifted ambient sound state so MiniSoundBar persists across all routes
@@ -209,10 +239,94 @@ export default function App() {
     setSleepMinutesLeft(null);
   };
 
+  const awardPetXp = (points: number) => {
+    const today = getTodayIsoDate();
+    const yesterday = getYesterdayIsoDate();
+    setPetState((prev) => {
+      let streakDays = prev.streakDays;
+      let missedDate = prev.missedDate;
+      if (prev.lastActiveDate !== today) {
+        if (prev.lastActiveDate === yesterday) {
+          streakDays = prev.streakDays + 1;
+          missedDate = '';
+        } else if (!prev.lastActiveDate) {
+          streakDays = 1;
+          missedDate = '';
+        } else {
+          missedDate = yesterday;
+          streakDays = Math.max(1, prev.streakDays);
+        }
+      }
+      const next: CompanionPetState = {
+        ...prev,
+        points: prev.points + points,
+        streakDays,
+        lastActiveDate: today,
+        missedDate,
+        seasonalActions: prev.seasonalActions + 1,
+      };
+      savePetState(next);
+      return next;
+    });
+  };
+
+  const handleOpenSos = (view: 'sos' | 'winddown' = 'sos') => {
+    setSosView(view);
+    setSosOpen(true);
+  };
+
+  const handleMidnightWake = () => {
+    setIsDark(true);
+    setCompanionMode('night-3am');
+    handleVolumeChange('rain', 0.55);
+    setSleepMinutesLeft(30);
+    setSosView('sos');
+    setSosOpen(true);
+  };
+
+  const handlePlayStorySound = (trackId: SoundTrack['id']) => {
+    handleVolumeChange(trackId, 0.45);
+    setSleepMinutesLeft(30);
+  };
+
+  const handleUpdatePet = (next: CompanionPetState) => {
+    setPetState(next);
+    savePetState(next);
+  };
+
+  const handleToggleCourseDay = (courseId: string, day: number) => {
+    const current = courseProgress[courseId] || [];
+    const exists = current.includes(day);
+    const updatedDays = exists ? current.filter((d) => d !== day) : [...current, day].sort((a, b) => a - b);
+    const nextMap = {...courseProgress, [courseId]: updatedDays};
+    setCourseProgress(nextMap);
+    saveCourseProgress(nextMap);
+    if (!exists) awardPetXp(12);
+  };
+
+  const handleUpdateReminders = (next: ReminderSettings) => {
+    setReminders(next);
+    saveReminders(next);
+  };
+
+  const handleMarkNoticeRead = (id: string) => {
+    if (readNotices.includes(id)) return;
+    const next = [...readNotices, id];
+    setReadNotices(next);
+    saveReadNotices(next);
+  };
+
+  const handleMarkAllNoticesRead = () => {
+    const allIds = APP_NOTICES.map((n) => n.id);
+    setReadNotices(allIds);
+    saveReadNotices(allIds);
+  };
+
   const handleAddMood = (entry: MoodEntry) => {
     const next = [entry, ...moods];
     setMoods(next);
     saveMoods(next);
+    awardPetXp(10);
   };
 
   const handleDeleteMood = (id: string) => {
@@ -233,6 +347,7 @@ export default function App() {
     const next = [entry, ...sleepLogs];
     setSleepLogs(next);
     saveSleepLogs(next);
+    awardPetXp(10);
   };
 
   const handleDeleteSleep = (id: string) => {
@@ -257,6 +372,7 @@ export default function App() {
     const next = [entry, ...goodThings];
     setGoodThings(next);
     saveGoodThings(next);
+    awardPetXp(10);
   };
 
   const handleDeleteGoodThing = (id: string) => {
@@ -269,6 +385,7 @@ export default function App() {
     const next = [entry, ...cbtEntries];
     setCbtEntries(next);
     saveCbtEntries(next);
+    awardPetXp(15);
   };
 
   const handleDeleteCbt = (id: string) => {
@@ -344,6 +461,7 @@ export default function App() {
     const next = [entry, ...diaryEntries];
     setDiaryEntries(next);
     saveDiaryEntries(next);
+    awardPetXp(10);
   };
 
   const handleUpdateDiary = (updated: DiaryEntry) => {
@@ -376,10 +494,12 @@ export default function App() {
     };
     setBreathing(next);
     saveBreathingStats(next);
+    awardPetXp(12);
   };
 
   const handlePressAlive = () => {
     setAliveState(markAliveToday());
+    awardPetXp(5);
   };
 
   const handleDataRestored = () => {
@@ -400,6 +520,10 @@ export default function App() {
     setDiaryEntries(loadDiaryEntries());
     setWellnessPlan(loadWellnessPlan());
     setSavedTips(loadSavedTips());
+    setPetState(loadPetState());
+    setCourseProgress(loadCourseProgress());
+    setReminders(loadReminders());
+    setReadNotices(loadReadNotices());
     setAliveState(getAliveStatus());
   };
 
@@ -423,26 +547,90 @@ export default function App() {
     setDiaryEntries([]);
     setWellnessPlan(null);
     setSavedTips([]);
+    setPetState(DEFAULT_PET_STATE);
+    setCourseProgress({});
+    setReminders(DEFAULT_REMINDERS);
+    setReadNotices([]);
     setAliveState(getAliveStatus());
     handleStopAllSounds();
   };
 
   const anySoundPlaying = Object.values(soundVolumes).some((v) => v > 0.01);
+  const unreadNoticesCount = APP_NOTICES.filter((n) => !readNotices.includes(n.id)).length;
+
+  const shouldShowBreathReminder = (() => {
+    if (dismissedReminder || !reminders.breathEnabled) return false;
+    if (!reminders.lastBreathAckAt) return true;
+    const elapsedHours = (Date.now() - new Date(reminders.lastBreathAckAt).getTime()) / 3_600_000;
+    return elapsedHours >= reminders.breathIntervalHours;
+  })();
+
+  const shouldShowMorningReminder = (() => {
+    if (dismissedReminder || shouldShowBreathReminder || !reminders.morningEnabled) return false;
+    const hour = new Date().getHours();
+    const targetHour = Number(reminders.morningTime.split(':')[0] || 8);
+    return hour >= targetHour && hour <= targetHour + 2 && petState.lastActiveDate !== getTodayIsoDate();
+  })();
+
+  const handleAckReminder = () => {
+    setDismissedReminder(true);
+    if (reminders.breathEnabled) {
+      handleUpdateReminders({...reminders, lastBreathAckAt: new Date().toISOString()});
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F4EE] text-[#18211F] dark:bg-[#0C1412] dark:text-[#F0ECE4] transition-colors duration-300">
-      <Header activeTab={activeTab} onSelectTab={handleSelectTab} />
+      <Header
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((d) => !d)}
+      />
 
       <main
         className={`flex-1 mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-6 sm:py-10 ${
           anySoundPlaying ? 'pb-36 md:pb-28' : 'pb-24 md:pb-12'
         }`}
       >
+        {(shouldShowBreathReminder || shouldShowMorningReminder) && (
+          <div className="mb-5 sanctuary-panel-soft rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs sm:text-sm text-[#18211F] dark:text-[#F0ECE4]">
+              {shouldShowMorningReminder
+                ? 'صبح بخیر — یک نفس آرام بکش و اگر دوست داشتی حال امروزت را ثبت کن.'
+                : 'یادآور ملایم: یک مکث ۱۰ ثانیه‌ای بین کارها و یک بازدم بلند برای خودت.'}
+            </p>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  handleAckReminder();
+                  handleOpenSos('sos');
+                }}
+                className="min-h-[34px] rounded-full bg-[#155249] dark:bg-[#7CC4B4] px-3.5 text-xs font-semibold text-[#FFFCF7] dark:text-[#0C1412] cursor-pointer"
+              >
+                یک نفس کوتاه
+              </button>
+              <button
+                type="button"
+                onClick={handleAckReminder}
+                className="min-h-[34px] rounded-full border border-[#CFC5B4] dark:border-[#2C403A] px-3 text-xs text-[#56605D] dark:text-[#9BA8A4] cursor-pointer"
+              >
+                فعلاً نه
+              </button>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'overview' && (
           <HeroOverview
             onNavigate={handleSelectTab}
             onQuickJump={handleQuickJump}
             onStartNightMode={handleStartNightMode}
+            onOpenSos={handleOpenSos}
+            onMidnightWake={handleMidnightWake}
+            petState={petState}
+            unreadNoticesCount={unreadNoticesCount}
             latestMood={moods[0]}
             onQuickMood={handleQuickMoodFromSenior}
             breathingSessions={breathing.totalSessions}
@@ -607,6 +795,28 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'library' && (
+          <SanctuaryLibraryView
+            key={`library-${deepLink.tab === 'library' ? deepLink.nonce : 0}`}
+            initialSubTab={(() => {
+              const sub = deepLink.tab === 'library' ? deepLink.subTab : undefined;
+              const allowed: LibrarySubTab[] = ['stories', 'courses', 'pet', 'notices'];
+              return allowed.includes(sub as LibrarySubTab) ? (sub as LibrarySubTab) : 'stories';
+            })()}
+            petState={petState}
+            onUpdatePet={handleUpdatePet}
+            onAwardXp={awardPetXp}
+            courseProgress={courseProgress}
+            onToggleCourseDay={handleToggleCourseDay}
+            reminders={reminders}
+            onUpdateReminders={handleUpdateReminders}
+            readNotices={readNotices}
+            onMarkNoticeRead={handleMarkNoticeRead}
+            onMarkAllNoticesRead={handleMarkAllNoticesRead}
+            onPlayStorySound={handlePlayStorySound}
+          />
+        )}
+
         {activeTab === 'admin' && <ProfileAndAdminView />}
       </main>
 
@@ -631,6 +841,14 @@ export default function App() {
         onUpdatePrivacy={handleUpdatePrivacy}
         onDataCleared={handleDataCleared}
         onDataRestored={handleDataRestored}
+      />
+
+      <SosCalmModal
+        open={sosOpen}
+        onClose={() => setSosOpen(false)}
+        onMidnightWake={handleMidnightWake}
+        onCompleteCalm={() => awardPetXp(15)}
+        initialView={sosView}
       />
     </div>
   );

@@ -110,7 +110,7 @@ export function CultureAndRitualView({
     if (!scenario.trim() || taarofLoading) return;
     if (privacy.localOnlyMode) {
       setTaarofError(
-        'حالت کاملاً محلی روشن است. برای تحلیل هوشمند تعارف‌سنج، این گزینه را از مرکز شفافیت داده‌ها خاموش کن.'
+        'حالت بدون اینترنت روشن است. برای بررسی تعارف، این گزینه را از بخش حریم خصوصی خاموش کن.'
       );
       return;
     }
@@ -139,7 +139,7 @@ export function CultureAndRitualView({
       }
       setTaarofResult(data.result);
     } catch {
-      setTaarofError('ارتباط با سرویس برقرار نشد.');
+      setTaarofError('اتصال برقرار نشد. چند لحظه دیگر دوباره امتحان کن.');
     } finally {
       setTaarofLoading(false);
     }
@@ -473,10 +473,10 @@ export function CultureAndRitualView({
                   <p className="text-xs text-[#9C7232] dark:text-[#D9BA7C]">
                     {currentPoem.title}
                   </p>
-                  <p className="font-poetic text-2xl sm:text-3xl font-bold text-[#18211F] dark:text-[#F4F0E8] leading-[1.9]">
+                  <p className="font-verse text-2xl sm:text-[2rem] text-[#18211F] dark:text-[#F4F0E8]">
                     {currentPoem.couplet1}
                   </p>
-                  <p className="font-poetic text-2xl sm:text-3xl font-bold text-[#18211F] dark:text-[#F4F0E8] leading-[1.9]">
+                  <p className="font-verse text-2xl sm:text-[2rem] text-[#18211F] dark:text-[#F4F0E8]">
                     {currentPoem.couplet2}
                   </p>
                   <div className="flex justify-center pt-1">
@@ -609,7 +609,7 @@ export function CultureAndRitualView({
 
                   <div className="space-y-3 text-center py-2">
                     <p
-                      className="font-poetic text-2xl sm:text-[1.7rem] text-[#18211F] dark:text-[#F4F0E8] leading-[2]"
+                      className="font-verse text-2xl sm:text-[1.9rem] text-[#18211F] dark:text-[#F4F0E8]"
                       dir="rtl"
                     >
                       {estResult.arabicSnippet}

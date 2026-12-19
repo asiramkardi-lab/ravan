@@ -92,10 +92,10 @@ export function PrivacyCenterModal({
                 id="privacy-modal-title"
                 className="text-lg font-bold text-[#18211F] dark:text-[#F0ECE4]"
               >
-                مرکز شفافیت داده‌ها
+                مدیریت داده‌ها و حریم خصوصی
               </h2>
               <p className="text-xs text-[#56605D] dark:text-[#9BA8A4]">
-                همه نوشته‌ها و ثبت‌های تو فقط در حافظه مرورگر خودت ذخیره می‌شوند.
+                همه نوشته‌ها و ثبت‌های تو فقط روی دستگاه خودت ذخیره می‌شوند.
               </p>
             </div>
           </div>
@@ -115,10 +115,10 @@ export function PrivacyCenterModal({
           <label className="flex items-center justify-between gap-4 py-4 cursor-pointer">
             <div className="space-y-0.5">
               <p className="text-sm font-semibold text-[#18211F] dark:text-[#F0ECE4]">
-                حالت کاملاً محلی (آفلاین)
+                کار بدون اینترنت (فقط روی دستگاه)
               </p>
               <p className="text-xs text-[#56605D] dark:text-[#9BA8A4] leading-relaxed">
-                با فعال کردن این گزینه، هیچ پیامی به سرویس هوش مصنوعی ارسال نمی‌شود و تمام ابزارهای تنفس، صدا، دفترچه، تعارف‌های نمونه و فال حافظ محلی کار می‌کنند.
+                با روشن کردن این گزینه، هیچ پیامی به اینترنت فرستاده نمی‌شود و بخش‌های تنفس، صدا، دفترچه، تعارف‌ها و فال حافظ روی همین دستگاه کار می‌کنند.
               </p>
             </div>
             <input
@@ -156,7 +156,7 @@ export function PrivacyCenterModal({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-[#18211F] dark:text-[#F0ECE4]">
-              فهرست دقیق داده‌های روی دستگاه
+              چیزهایی که روی دستگاهت ذخیره شده
             </h3>
             <span className="text-xs text-[#56605D] dark:text-[#9BA8A4] tabular-nums">
               حجم کل: {toPersianDigits(totalKb)} کیلوبایت
@@ -199,7 +199,7 @@ export function PrivacyCenterModal({
               className="min-h-[42px] inline-flex items-center gap-2 rounded-xl border border-[#D5C9B6] dark:border-[#2A3E39] px-4 py-2 text-xs sm:text-sm font-medium text-[#18211F] dark:text-[#F0ECE4] hover:bg-[#EFEAE0] dark:hover:bg-[#1B2A27] cursor-pointer"
             >
               <Download className="h-4 w-4" />
-              <span>دریافت پشتیبان</span>
+              <span>ذخیره نسخه پشتیبان</span>
             </button>
 
             <input
@@ -215,7 +215,7 @@ export function PrivacyCenterModal({
               className="min-h-[42px] inline-flex items-center gap-2 rounded-xl border border-[#D5C9B6] dark:border-[#2A3E39] px-4 py-2 text-xs sm:text-sm font-medium text-[#18211F] dark:text-[#F0ECE4] hover:bg-[#EFEAE0] dark:hover:bg-[#1B2A27] cursor-pointer"
             >
               <Upload className="h-4 w-4" />
-              <span>بازیابی پشتیبان</span>
+              <span>برگرداندن نسخه پشتیبان</span>
             </button>
           </div>
 

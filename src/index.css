@@ -3,7 +3,7 @@
 
 @theme {
   --font-sans: "Vazirmatn", system-ui, -apple-system, sans-serif;
-  --font-serif: "Noto Naskh Arabic", "Vazirmatn", Georgia, serif;
+  --font-serif: "Amiri", "Vazirmatn", Georgia, serif;
 }
 
 @layer base {
@@ -16,8 +16,9 @@
 
   body {
     font-feature-settings: "ss01" 1, "tnum" 1;
-    line-height: 1.82;
-    letter-spacing: -0.004em;
+    line-height: 1.92;
+    letter-spacing: -0.002em;
+    font-weight: 400;
     overflow-x: clip;
     background-color: #F7F4EE;
     color: #18211F;
@@ -67,8 +68,20 @@
   }
 }
 
+/* Unified calming heading voice — harmonious Vazirmatn with gentle weight */
 .font-poetic {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.52;
+}
+
+/* Soft traditional voice reserved strictly for Hafez poetry & Quranic verses */
+.font-verse {
   font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 2.15;
+  letter-spacing: 0;
 }
 
 .tabular-nums {

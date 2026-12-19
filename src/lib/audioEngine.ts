@@ -259,6 +259,45 @@ class AmbientAudioEngine {
       crackle.start();
 
       stopFns.push(() => rumble.stop(), () => crackle.stop());
+    } else if (id === 'bazaar') {
+      // Soft distant echoing vaulted bazaar warmth (non-intrusive ambient hum)
+      const murmur = ctx.createBufferSource();
+      murmur.buffer = this.createNoiseBuffer(ctx, 'pink');
+      murmur.loop = true;
+
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = 510;
+      band.Q.value = 0.65;
+
+      const sway = ctx.createOscillator();
+      sway.type = 'sine';
+      sway.frequency.value = 0.19;
+      const swayGain = ctx.createGain();
+      swayGain.gain.value = 140;
+      sway.connect(swayGain);
+      swayGain.connect(band.frequency);
+
+      const softGain = ctx.createGain();
+      softGain.gain.value = 0.55;
+
+      // Subtle warm bell-like harmonic reminiscent of distant copper craft
+      const drone = ctx.createOscillator();
+      drone.type = 'sine';
+      drone.frequency.value = 220;
+      const droneGain = ctx.createGain();
+      droneGain.gain.value = 0.012;
+
+      murmur.connect(band);
+      band.connect(softGain);
+      softGain.connect(trackGain);
+      drone.connect(droneGain);
+      droneGain.connect(trackGain);
+
+      murmur.start();
+      sway.start();
+      drone.start();
+      stopFns.push(() => murmur.stop(), () => sway.stop(), () => drone.stop());
     } else {
       // Desert night warm drone
       const src = ctx.createBufferSource();
