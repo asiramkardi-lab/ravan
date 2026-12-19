@@ -1,0 +1,6 @@
+{
+  "name": "نَفَس — همراه آرامش و سلامت روان",
+  "description": "همراه فارسی‌زبان آرامش، مدیتیشن بومی، تنفس آگاهانه، تعارف‌سنج، فال حافظ روان‌شناختی و گفتگو با هوش مصنوعی با حافظه و حفظ کامل حریم خصوصی.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

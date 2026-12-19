@@ -1,0 +1,95 @@
+name: nafas-wellness-platform
+
+services:
+  gateway:
+    build: .
+    container_name: nafas-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MICROSERVICE_MODE: "true"
+      AGENT_SERVICE_URL: http://agent-service:3001
+      VOICE_SERVICE_URL: http://voice-service:3002
+      ANALYTICS_SERVICE_URL: http://analytics-service:3003
+    depends_on:
+      agent-service:
+        condition: service_healthy
+      voice-service:
+        condition: service_healthy
+      analytics-service:
+        condition: service_healthy
+    networks:
+      - nafas-net
+    restart: unless-stopped
+
+  agent-service:
+    build: .
+    container_name: nafas-agent-service
+    command: ["npx", "tsx", "services/agent/index.ts"]
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      AGENT_PORT: 3001
+      PORT: 3001
+    volumes:
+      - nafas-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    networks:
+      - nafas-net
+    restart: unless-stopped
+
+  voice-service:
+    build: .
+    container_name: nafas-voice-service
+    command: ["npx", "tsx", "services/voice/index.ts"]
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      VOICE_PORT: 3002
+      PORT: 3002
+    volumes:
+      - nafas-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3002/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    networks:
+      - nafas-net
+    restart: unless-stopped
+
+  analytics-service:
+    build: .
+    container_name: nafas-analytics-service
+    command: ["npx", "tsx", "services/analytics/index.ts"]
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      ANALYTICS_PORT: 3003
+      PORT: 3003
+    volumes:
+      - nafas-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    networks:
+      - nafas-net
+    restart: unless-stopped
+
+volumes:
+  nafas-data:
+
+networks:
+  nafas-net:
+    driver: bridge

@@ -1,0 +1,320 @@
+import type {
+  BreathingStats,
+  CbtEntry,
+  ChatMessage,
+  CustomCopingCard,
+  EstekharehEntry,
+  FamilyMoodMember,
+  GoodThingEntry,
+  KonkoorProgress,
+  MoodEntry,
+  PrivacySettings,
+  ScreeningRecord,
+  SleepEntry,
+  VoiceMemoryItem,
+} from '../types';
+
+export const STORAGE_KEYS = {
+  moods: 'nafas_moods_v1',
+  sleep: 'nafas_sleep_v1',
+  screenings: 'nafas_screenings_v1',
+  goodThings: 'nafas_good_things_v1',
+  cbt: 'nafas_cbt_v1',
+  chat: 'nafas_chat_v1',
+  family: 'nafas_family_v1',
+  privacy: 'nafas_privacy_v1',
+  konkoor: 'nafas_konkoor_v1',
+  breathing: 'nafas_breathing_v1',
+  aliveDate: 'nafas_alive_date_v1',
+  aliveCount: 'nafas_alive_count_v1',
+  memories: 'nafas_voice_memories_v1',
+  estekhareh: 'nafas_estekhareh_v1',
+  affirmFavs: 'nafas_affirm_favs_v1',
+  customCards: 'nafas_custom_coping_v1',
+  theme: 'nafas_theme_v1',
+} as const;
+
+export const STORAGE_LABELS: Record<string, string> = {
+  [STORAGE_KEYS.moods]: 'ثبت‌های حال روزانه',
+  [STORAGE_KEYS.sleep]: 'ثبت‌های خواب',
+  [STORAGE_KEYS.screenings]: 'تاریخچه سنجش اضطراب و افسردگی',
+  [STORAGE_KEYS.goodThings]: 'دفتر قدردانی و شکرگزاری',
+  [STORAGE_KEYS.cbt]: 'برگه‌های بازنگری افکار',
+  [STORAGE_KEYS.chat]: 'تاریخچه گفتگو با همراه',
+  [STORAGE_KEYS.family]: 'حلقه خانواده محلی',
+  [STORAGE_KEYS.privacy]: 'تنظیمات حریم خصوصی و یادآور دارو',
+  [STORAGE_KEYS.konkoor]: 'پیشرفت برنامه ۷ روزه کنکور',
+  [STORAGE_KEYS.breathing]: 'تعداد جلسات تنفس',
+  [STORAGE_KEYS.aliveDate]: 'نشان «امروز زنده‌ام»',
+  [STORAGE_KEYS.aliveCount]: 'شمارنده روزانه محلی',
+  [STORAGE_KEYS.memories]: 'آلبوم خاطرات صوتی سالمندان',
+  [STORAGE_KEYS.estekhareh]: 'تاریخچه استخاره',
+  [STORAGE_KEYS.affirmFavs]: 'جملات مثبت ذخیره‌شده',
+  [STORAGE_KEYS.customCards]: 'کارت‌های مقابله شخصی',
+  [STORAGE_KEYS.theme]: 'ترجیح رنگ روز / شب',
+};
+
+function safeRead<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed === null || parsed === undefined ? fallback : (parsed as T);
+  } catch {
+    return fallback;
+  }
+}
+
+function safeReadArray<T>(key: string, fallback: T[] = []): T[] {
+  const val = safeRead<unknown>(key, fallback);
+  if (!Array.isArray(val)) return fallback;
+  return val.filter((item) => item !== null && item !== undefined) as T[];
+}
+
+function safeReadObject<T extends object>(key: string, fallback: T): T {
+  const val = safeRead<unknown>(key, null);
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return fallback;
+  return {...fallback, ...(val as Partial<T>)};
+}
+
+function safeWrite<T>(key: string, value: T): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const DEFAULT_PRIVACY: PrivacySettings = {
+  localOnlyMode: false,
+  shareMoodMemory: true,
+  medicationReminderText: 'داروی صبح و یک لیوان آب',
+  medicationReminderTime: '۰۸:۳۰',
+  medicationTakenDate: '',
+};
+
+export const DEFAULT_KONKOOR: KonkoorProgress = {
+  completedDays: [],
+  lastGad7Score: null,
+  lastGad7Date: null,
+};
+
+export const DEFAULT_BREATHING: BreathingStats = {
+  totalSessions: 0,
+  lastSessionDate: null,
+};
+
+export const loadMoods = (): MoodEntry[] => safeReadArray<MoodEntry>(STORAGE_KEYS.moods);
+export const saveMoods = (items: MoodEntry[]) => safeWrite(STORAGE_KEYS.moods, items.slice(0, 180));
+
+export const loadSleepLogs = (): SleepEntry[] => safeReadArray<SleepEntry>(STORAGE_KEYS.sleep);
+export const saveSleepLogs = (items: SleepEntry[]) => safeWrite(STORAGE_KEYS.sleep, items.slice(0, 120));
+
+export const loadScreenings = (): ScreeningRecord[] => safeReadArray<ScreeningRecord>(STORAGE_KEYS.screenings);
+export const saveScreenings = (items: ScreeningRecord[]) => safeWrite(STORAGE_KEYS.screenings, items.slice(0, 60));
+
+export const loadGoodThings = (): GoodThingEntry[] => safeReadArray<GoodThingEntry>(STORAGE_KEYS.goodThings);
+export const saveGoodThings = (items: GoodThingEntry[]) => safeWrite(STORAGE_KEYS.goodThings, items.slice(0, 120));
+
+export const loadCbtEntries = (): CbtEntry[] => safeReadArray<CbtEntry>(STORAGE_KEYS.cbt);
+export const saveCbtEntries = (items: CbtEntry[]) => safeWrite(STORAGE_KEYS.cbt, items.slice(0, 80));
+
+export const loadChatHistory = (): ChatMessage[] => safeReadArray<ChatMessage>(STORAGE_KEYS.chat);
+export const saveChatHistory = (items: ChatMessage[]) => safeWrite(STORAGE_KEYS.chat, items.slice(-60));
+
+export const loadFamilyMoods = (): FamilyMoodMember[] => {
+  const list = safeReadArray<FamilyMoodMember>(STORAGE_KEYS.family);
+  return list.length > 0
+    ? list
+    : [{id: 'm1', role: 'من', mood: 'calm', updatedAt: new Date().toISOString()}];
+};
+export const saveFamilyMoods = (items: FamilyMoodMember[]) => safeWrite(STORAGE_KEYS.family, items);
+
+export const loadPrivacy = (): PrivacySettings => {
+  const merged = safeReadObject<PrivacySettings>(STORAGE_KEYS.privacy, DEFAULT_PRIVACY);
+  return {
+    localOnlyMode: Boolean(merged.localOnlyMode),
+    shareMoodMemory: merged.shareMoodMemory !== false,
+    medicationReminderText:
+      typeof merged.medicationReminderText === 'string'
+        ? merged.medicationReminderText
+        : DEFAULT_PRIVACY.medicationReminderText,
+    medicationReminderTime:
+      typeof merged.medicationReminderTime === 'string'
+        ? merged.medicationReminderTime
+        : DEFAULT_PRIVACY.medicationReminderTime,
+    medicationTakenDate:
+      typeof merged.medicationTakenDate === 'string' ? merged.medicationTakenDate : '',
+  };
+};
+export const savePrivacy = (settings: PrivacySettings) => safeWrite(STORAGE_KEYS.privacy, settings);
+
+export const loadKonkoor = (): KonkoorProgress => {
+  const merged = safeReadObject<KonkoorProgress>(STORAGE_KEYS.konkoor, DEFAULT_KONKOOR);
+  return {
+    completedDays: Array.isArray(merged.completedDays)
+      ? merged.completedDays.filter((n) => typeof n === 'number')
+      : [],
+    lastGad7Score: typeof merged.lastGad7Score === 'number' ? merged.lastGad7Score : null,
+    lastGad7Date: typeof merged.lastGad7Date === 'string' ? merged.lastGad7Date : null,
+  };
+};
+export const saveKonkoor = (progress: KonkoorProgress) => safeWrite(STORAGE_KEYS.konkoor, progress);
+
+export const loadBreathingStats = (): BreathingStats => {
+  const merged = safeReadObject<BreathingStats>(STORAGE_KEYS.breathing, DEFAULT_BREATHING);
+  return {
+    totalSessions:
+      typeof merged.totalSessions === 'number' && Number.isFinite(merged.totalSessions)
+        ? merged.totalSessions
+        : 0,
+    lastSessionDate: typeof merged.lastSessionDate === 'string' ? merged.lastSessionDate : null,
+  };
+};
+export const saveBreathingStats = (stats: BreathingStats) => safeWrite(STORAGE_KEYS.breathing, stats);
+
+export const loadVoiceMemories = (): VoiceMemoryItem[] => safeReadArray<VoiceMemoryItem>(STORAGE_KEYS.memories);
+export const saveVoiceMemories = (items: VoiceMemoryItem[]): boolean =>
+  safeWrite(STORAGE_KEYS.memories, items.slice(0, 12));
+
+export const loadEstekharehHistory = (): EstekharehEntry[] =>
+  safeReadArray<EstekharehEntry>(STORAGE_KEYS.estekhareh);
+export const saveEstekharehHistory = (items: EstekharehEntry[]) =>
+  safeWrite(STORAGE_KEYS.estekhareh, items.slice(0, 40));
+
+export const loadAffirmFavs = (): string[] =>
+  safeReadArray<string>(STORAGE_KEYS.affirmFavs).filter((id) => typeof id === 'string');
+export const saveAffirmFavs = (ids: string[]) => safeWrite(STORAGE_KEYS.affirmFavs, ids);
+
+export const loadCustomCopingCards = (): CustomCopingCard[] =>
+  safeReadArray<CustomCopingCard>(STORAGE_KEYS.customCards);
+export const saveCustomCopingCards = (items: CustomCopingCard[]) =>
+  safeWrite(STORAGE_KEYS.customCards, items.slice(0, 30));
+
+export function getTodayIsoDate(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+export function getAliveStatus(): {pressedToday: boolean; count: number} {
+  const today = getTodayIsoDate();
+  const rawDate = safeRead<unknown>(STORAGE_KEYS.aliveDate, '');
+  const savedDate = typeof rawDate === 'string' ? rawDate : '';
+  const rawCount = safeRead<unknown>(STORAGE_KEYS.aliveCount, 0);
+  const savedCount = typeof rawCount === 'number' && Number.isFinite(rawCount) ? rawCount : 0;
+  const seed = Number(today.replace(/-/g, '')) % 190;
+  const baseCount = 412 + (Number.isFinite(seed) ? seed : 0);
+  return {
+    pressedToday: savedDate === today,
+    count: savedDate === today ? Math.max(savedCount, baseCount + 1) : baseCount,
+  };
+}
+
+export function markAliveToday(): {pressedToday: boolean; count: number} {
+  const today = getTodayIsoDate();
+  const current = getAliveStatus();
+  const nextCount = current.pressedToday ? current.count : current.count + 1;
+  safeWrite(STORAGE_KEYS.aliveDate, today);
+  safeWrite(STORAGE_KEYS.aliveCount, nextCount);
+  return {pressedToday: true, count: nextCount};
+}
+
+export function buildMoodMemorySummary(moods: MoodEntry[]): string {
+  if (!moods.length) return '';
+  const recent = moods.slice(0, 6);
+  const labelMap: Record<string, string> = {
+    calm: 'آرام',
+    anxious: 'مضطرب',
+    tired: 'خسته',
+    numb: 'بی‌حس',
+  };
+  return recent
+    .map((m) => {
+      const dateStr = new Date(m.createdAt).toLocaleDateString('fa-IR', {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+      });
+      const triggerText = m.trigger ? ` (عامل: ${m.trigger})` : '';
+      const noteText = m.note ? ` — «${m.note.slice(0, 80)}»` : '';
+      return `${dateStr}: ${labelMap[m.mood] || m.mood}${triggerText}${noteText}`;
+    })
+    .join('\n');
+}
+
+export interface StorageAuditRow {
+  key: string;
+  label: string;
+  bytes: number;
+  countText: string;
+}
+
+export function getStorageAudit(): {rows: StorageAuditRow[]; totalBytes: number} {
+  const rows: StorageAuditRow[] = [];
+  let totalBytes = 0;
+  for (const key of Object.values(STORAGE_KEYS)) {
+    const raw = localStorage.getItem(key);
+    if (!raw) continue;
+    const bytes = new Blob([raw]).size;
+    totalBytes += bytes;
+    let countText = 'ذخیره شده';
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        countText = `${parsed.length.toLocaleString('fa-IR')} مورد`;
+      }
+    } catch {
+      countText = 'ذخیره شده';
+    }
+    rows.push({
+      key,
+      label: STORAGE_LABELS[key] || key,
+      bytes,
+      countText,
+    });
+  }
+  return {rows, totalBytes};
+}
+
+export function exportAllLocalData(): string {
+  const snapshot: Record<string, unknown> = {
+    exportedAt: new Date().toISOString(),
+    app: 'Nafas (نَفَس)',
+    data: {},
+  };
+  const dataBag: Record<string, unknown> = {};
+  for (const key of Object.values(STORAGE_KEYS)) {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      try {
+        dataBag[key] = JSON.parse(raw);
+      } catch {
+        dataBag[key] = raw;
+      }
+    }
+  }
+  snapshot.data = dataBag;
+  return JSON.stringify(snapshot, null, 2);
+}
+
+export function clearAllLocalData() {
+  for (const key of Object.values(STORAGE_KEYS)) {
+    localStorage.removeItem(key);
+  }
+}
+
+export function toPersianDigits(value: number | string): string {
+  const map = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+  return String(value).replace(/\d/g, (d) => map[Number(d)]);
+}
+
+export function computeSleepDuration(bedtime: string, wakeTime: string): number {
+  const [bh, bm] = bedtime.split(':').map(Number);
+  const [wh, wm] = wakeTime.split(':').map(Number);
+  if ([bh, bm, wh, wm].some((n) => Number.isNaN(n))) return 0;
+  const start = bh * 60 + bm;
+  let end = wh * 60 + wm;
+  if (end <= start) end += 24 * 60;
+  return Number(((end - start) / 60).toFixed(1));
+}
