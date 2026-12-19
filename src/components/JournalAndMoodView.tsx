@@ -1,8 +1,13 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {
+  ArrowLeft,
+  BookOpenText,
   Check,
   Flame,
   Moon,
+  Pencil,
+  RotateCcw,
+  Search,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -12,6 +17,7 @@ import {
   GAD7_QUESTIONS,
   MOOD_OPTIONS,
   PHQ9_QUESTIONS,
+  SEVEN_DAY_PLANS,
   TRIGGER_TAGS,
 } from '../data/persianContent';
 import {
@@ -22,11 +28,14 @@ import {
 import type {
   BreathingStats,
   CbtEntry,
+  DiaryEntry,
   GoodThingEntry,
   MoodEntry,
   MoodId,
+  NavTab,
   PrivacySettings,
   ScreeningRecord,
+  SevenDayPlanState,
   SleepEntry,
   TriggerTag,
 } from '../types';
@@ -36,35 +45,72 @@ import {SpeakButton, VoiceDictateButton} from './VoiceControls';
 interface JournalAndMoodViewProps {
   moods: MoodEntry[];
   onAddMood: (entry: MoodEntry) => void;
+  onDeleteMood: (id: string) => void;
   sleepLogs: SleepEntry[];
   onAddSleep: (entry: SleepEntry) => void;
+  onDeleteSleep: (id: string) => void;
   screenings: ScreeningRecord[];
   onAddScreening: (record: ScreeningRecord) => void;
+  onDeleteScreening: (id: string) => void;
   goodThings: GoodThingEntry[];
   onAddGoodThings: (entry: GoodThingEntry) => void;
+  onDeleteGoodThing: (id: string) => void;
+  diaryEntries: DiaryEntry[];
+  onAddDiary: (entry: DiaryEntry) => void;
+  onUpdateDiary: (entry: DiaryEntry) => void;
+  onDeleteDiary: (id: string) => void;
+  wellnessPlan: SevenDayPlanState | null;
+  onUpdateWellnessPlan: (plan: SevenDayPlanState | null) => void;
+  onQuickJump: (tab: NavTab, subTab?: string) => void;
   cbtEntries: CbtEntry[];
   onAddCbt: (entry: CbtEntry) => void;
+  onDeleteCbt: (id: string) => void;
   breathing: BreathingStats;
   privacy: PrivacySettings;
   initialSubTab?: 'dashboard' | 'sleep' | 'tests' | 'journal';
+  initialTestType?: 'GAD-7' | 'PHQ-9';
+  initialAnchor?: string;
 }
 
 export function JournalAndMoodView({
   moods,
   onAddMood,
+  onDeleteMood,
   sleepLogs,
   onAddSleep,
+  onDeleteSleep,
   screenings,
   onAddScreening,
+  onDeleteScreening,
   goodThings,
   onAddGoodThings,
+  onDeleteGoodThing,
+  diaryEntries,
+  onAddDiary,
+  onUpdateDiary,
+  onDeleteDiary,
+  wellnessPlan,
+  onUpdateWellnessPlan,
+  onQuickJump,
   cbtEntries,
   onAddCbt,
+  onDeleteCbt,
   breathing,
   privacy,
   initialSubTab = 'dashboard',
+  initialTestType = 'GAD-7',
+  initialAnchor,
 }: JournalAndMoodViewProps) {
   const [subTab, setSubTab] = useState<'dashboard' | 'sleep' | 'tests' | 'journal'>(initialSubTab);
+
+  useEffect(() => {
+    if (!initialAnchor) return;
+    const id = window.setTimeout(() => {
+      const el = document.getElementById(`section-${initialAnchor}`);
+      if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [initialAnchor]);
 
   // 10s Mood Check-in
   const [selectedMood, setSelectedMood] = useState<MoodId>('calm');
@@ -82,11 +128,19 @@ export function JournalAndMoodView({
   const [sleepSaved, setSleepSaved] = useState(false);
 
   // Screening Tests (GAD-7 & PHQ-9)
-  const [testType, setTestType] = useState<'GAD-7' | 'PHQ-9'>('GAD-7');
+  const [testType, setTestType] = useState<'GAD-7' | 'PHQ-9'>(initialTestType);
   const [gadAnswers, setGadAnswers] = useState<Array<number | null>>(Array(7).fill(null));
   const [phqAnswers, setPhqAnswers] = useState<Array<number | null>>(Array(9).fill(null));
   const [latestTestMsg, setLatestTestMsg] = useState('');
   const [phqSafetyAlert, setPhqSafetyAlert] = useState(false);
+
+  // Personal Diary (دفتر خاطرات روزانه)
+  const [diaryTitle, setDiaryTitle] = useState('');
+  const [diaryBody, setDiaryBody] = useState('');
+  const [diaryMood, setDiaryMood] = useState<MoodId>('calm');
+  const [editingDiaryId, setEditingDiaryId] = useState<string | null>(null);
+  const [diarySearch, setDiarySearch] = useState('');
+  const [diarySaved, setDiarySaved] = useState(false);
 
   // Gratitude / Mind Dump / Unsent Letter / CBT
   const [candleLit, setCandleLit] = useState(false);
@@ -161,7 +215,18 @@ export function JournalAndMoodView({
         severity,
         createdAt: new Date().toISOString(),
       });
-      setLatestTestMsg(`نتیجه سنجش اضطراب: ${toPersianDigits(total)} از ۲۱ — سطح ${severity}.`);
+      onUpdateWellnessPlan({
+        kind: total >= 5 ? 'anxiety' : 'balance',
+        sourceLabel: 'سنجش اضطراب',
+        severity,
+        score: total,
+        maxScore: 21,
+        startedAt: new Date().toISOString(),
+        completedDays: [],
+      });
+      setLatestTestMsg(
+        `نتیجه سنجش اضطراب: ${toPersianDigits(total)} از ۲۱ — سطح ${severity}. برنامه ۷ روزه اختصاصی تو آماده شد.`
+      );
       setGadAnswers(Array(7).fill(null));
     } else {
       if (phqAnswers.some((x) => x === null)) return;
@@ -177,9 +242,82 @@ export function JournalAndMoodView({
         severity,
         createdAt: new Date().toISOString(),
       });
-      setLatestTestMsg(`نتیجه سنجش افسردگی: ${toPersianDigits(total)} از ۲۷ — سطح ${severity}.`);
+      onUpdateWellnessPlan({
+        kind: total >= 5 ? 'mood' : 'balance',
+        sourceLabel: 'سنجش افسردگی',
+        severity,
+        score: total,
+        maxScore: 27,
+        startedAt: new Date().toISOString(),
+        completedDays: [],
+      });
+      setLatestTestMsg(
+        `نتیجه سنجش افسردگی: ${toPersianDigits(total)} از ۲۷ — سطح ${severity}. برنامه ۷ روزه اختصاصی تو آماده شد.`
+      );
       setPhqAnswers(Array(9).fill(null));
     }
+  };
+
+  const handleTogglePlanDay = (day: number) => {
+    if (!wellnessPlan) return;
+    const exists = wellnessPlan.completedDays.includes(day);
+    const nextDays = exists
+      ? wellnessPlan.completedDays.filter((d) => d !== day)
+      : [...wellnessPlan.completedDays, day].sort((a, b) => a - b);
+    onUpdateWellnessPlan({...wellnessPlan, completedDays: nextDays});
+  };
+
+  const handleSaveDiary = () => {
+    if (!diaryBody.trim()) return;
+    if (editingDiaryId) {
+      const existing = diaryEntries.find((d) => d.id === editingDiaryId);
+      if (existing) {
+        onUpdateDiary({
+          ...existing,
+          title: diaryTitle.trim() || 'یادداشت امروز',
+          body: diaryBody.trim(),
+          mood: diaryMood,
+        });
+      }
+      setEditingDiaryId(null);
+    } else {
+      onAddDiary({
+        id: `d-${Date.now()}`,
+        title: diaryTitle.trim() || 'یادداشت امروز',
+        body: diaryBody.trim(),
+        mood: diaryMood,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    setDiaryTitle('');
+    setDiaryBody('');
+    setDiarySaved(true);
+    window.setTimeout(() => setDiarySaved(false), 2600);
+  };
+
+  const handleEditDiary = (entry: DiaryEntry) => {
+    setEditingDiaryId(entry.id);
+    setDiaryTitle(entry.title);
+    setDiaryBody(entry.body);
+    setDiaryMood(entry.mood);
+    document.getElementById('section-diary')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  };
+
+  const handleStartPlanTrack = (kind: SevenDayPlanState['kind']) => {
+    onUpdateWellnessPlan({
+      kind,
+      sourceLabel:
+        kind === 'anxiety'
+          ? 'انتخاب دستی (کاهش اضطراب)'
+          : kind === 'mood'
+            ? 'انتخاب دستی (تقویت روحیه)'
+            : 'انتخاب دستی (تعادل و آرامش)',
+      severity: 'برنامه فعال',
+      score: 0,
+      maxScore: kind === 'mood' ? 27 : 21,
+      startedAt: new Date().toISOString(),
+      completedDays: [],
+    });
   };
 
   const handleSaveGoodThings = () => {
@@ -527,7 +665,7 @@ export function JournalAndMoodView({
           </div>
 
           {/* Weekly Report + Trigger Impact Correlation */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 border-t border-[#E5DDD0] dark:border-[#23332F] pt-10">
+          <div id="section-report" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-10 border-t border-[#E5DDD0] dark:border-[#23332F] pt-10">
             {/* Auto-generated Weekly Report */}
             <div className="lg:col-span-6 space-y-5">
               <div className="space-y-1">
@@ -640,12 +778,22 @@ export function JournalAndMoodView({
                         </div>
                         {entry.note && <p className="text-xs text-[#4F5956] dark:text-[#B2BCB8]">{entry.note}</p>}
                       </div>
-                      <span className="text-xs text-[#6E7774] tabular-nums whitespace-nowrap">
-                        {new Date(entry.createdAt).toLocaleDateString('fa-IR', {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs text-[#6E7774] tabular-nums whitespace-nowrap">
+                          {new Date(entry.createdAt).toLocaleDateString('fa-IR', {
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteMood(entry.id)}
+                          className="min-h-[30px] min-w-[30px] flex items-center justify-center rounded-lg text-[#94473A] dark:text-[#E59D90] hover:bg-[#F7E9E5] dark:hover:bg-[#32201C] cursor-pointer"
+                          aria-label="حذف ثبت حال"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -801,9 +949,19 @@ export function JournalAndMoodView({
                           </p>
                           {s.note && <p className="text-xs text-[#56605D] dark:text-[#9BA8A4]">{s.note}</p>}
                         </div>
-                        <span className="text-xs text-[#9C7232] dark:text-[#D9BA7C] tabular-nums">
-                          کیفیت {toPersianDigits(s.quality)}/۵
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs text-[#9C7232] dark:text-[#D9BA7C] tabular-nums">
+                            کیفیت {toPersianDigits(s.quality)}/۵
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteSleep(s.id)}
+                            className="min-h-[30px] min-w-[30px] flex items-center justify-center rounded-lg text-[#94473A] dark:text-[#E59D90] hover:bg-[#F7E9E5] dark:hover:bg-[#32201C] cursor-pointer"
+                            aria-label="حذف ثبت خواب"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -912,51 +1070,390 @@ export function JournalAndMoodView({
             </button>
           </div>
 
-          <div className="lg:col-span-5 space-y-5">
-            <h2 className="font-poetic text-2xl font-bold text-[#18211F] dark:text-[#F4F0E8]">
-              تاریخچه تست‌های من
-            </h2>
-            {screenings.length === 0 ? (
-              <p className="text-sm text-[#56605D] dark:text-[#9BA8A4]">
-                هنوز خودارزیابی ثبت نکرده‌ای. نتایج سنجش اضطراب و افسردگی فقط روی دستگاه خودت برای دنبال کردن روند آرامشت ذخیره می‌شوند.
-              </p>
-            ) : (
-              <div className="divide-y divide-[#E5DDD0] dark:divide-[#23332F] border-y border-[#E5DDD0] dark:border-[#23332F]">
-                {screenings.slice(0, 12).map((r) => {
-                  const pct = Math.round((r.score / r.maxScore) * 100);
-                  return (
-                    <div key={r.id} className="py-4 space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-semibold text-[#18211F] dark:text-[#F0ECE4]">
-                          {r.type} · {r.severity}
+          <div id="section-plan" className="scroll-mt-24 lg:col-span-5 space-y-8">
+            {/* Tailored 7-Day Program after Test (Signature Hana Feature) */}
+            {wellnessPlan ? (
+              (() => {
+                const planDef = SEVEN_DAY_PLANS[wellnessPlan.kind];
+                const doneCount = wellnessPlan.completedDays.length;
+                const pct = Math.round((doneCount / 7) * 100);
+                return (
+                  <div className="sanctuary-card rounded-[28px] p-6 space-y-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-medium text-[#9C7232] dark:text-[#D9BA7C]">
+                          برنامه ۷ روز با نَفَس · {wellnessPlan.sourceLabel}
+                        </p>
+                        <h2 className="font-poetic text-2xl font-bold text-[#18211F] dark:text-[#F4F0E8]">
+                          {planDef.title}
+                        </h2>
+                        <p className="text-xs text-[#56605D] dark:text-[#9BA8A4] leading-relaxed">
+                          {planDef.subtitle}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Track Switcher & Management Controls */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          {id: 'anxiety', label: 'کاهش اضطراب'},
+                          {id: 'mood', label: 'تقویت روحیه'},
+                          {id: 'balance', label: 'تعادل و آرامش'},
+                        ] as const
+                      ).map((tr) => (
+                        <button
+                          key={tr.id}
+                          type="button"
+                          onClick={() => handleStartPlanTrack(tr.id)}
+                          className={`min-h-[32px] rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer transition-colors ${
+                            wellnessPlan.kind === tr.id
+                              ? 'bg-[#155249] dark:bg-[#7CC4B4] text-white dark:text-[#0C1412]'
+                              : 'border border-[#DFD6C7] dark:border-[#273A35] text-[#56605D] dark:text-[#9BA8A4]'
+                          }`}
+                        >
+                          {tr.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs tabular-nums">
+                        <span className="text-[#56605D] dark:text-[#9BA8A4]">
+                          پیشرفت: {toPersianDigits(doneCount)} از ۷ روز
                         </span>
-                        <span className="tabular-nums text-xs text-[#56605D] dark:text-[#9BA8A4]">
-                          {toPersianDigits(r.score)} / {toPersianDigits(r.maxScore)} ·{' '}
-                          {new Date(r.createdAt).toLocaleDateString('fa-IR', {month: 'short', day: 'numeric'})}
+                        <span className="font-semibold text-[#155249] dark:text-[#7CC4B4]">
+                          {toPersianDigits(pct)}٪
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-[#E5EDE7] dark:bg-[#1E2C29] overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[#EFEAE0] dark:bg-[#1E2E2B] overflow-hidden">
                         <div
                           style={{width: `${pct}%`}}
-                          className={`h-full ${
-                            pct >= 50 ? 'bg-[#B36052] dark:bg-[#E59D90]' : 'bg-[#155249] dark:bg-[#7CC4B4]'
-                          }`}
+                          className="h-full bg-[#155249] dark:bg-[#7CC4B4] transition-all duration-300"
                         />
                       </div>
                     </div>
-                  );
-                })}
+
+                    <div className="divide-y divide-[#EFEAE0] dark:divide-[#23332F] border-t border-[#EFEAE0] dark:border-[#23332F]">
+                      {planDef.days.map((item) => {
+                        const checked = wellnessPlan.completedDays.includes(item.day);
+                        return (
+                          <div key={item.day} className="py-3.5 flex items-start gap-3">
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePlanDay(item.day)}
+                              aria-label={`روز ${item.day}`}
+                              className={`mt-0.5 h-5 w-5 shrink-0 rounded-md border flex items-center justify-center cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-[#155249] border-[#155249] dark:bg-[#7CC4B4] dark:border-[#7CC4B4] text-white dark:text-[#0C1412]'
+                                  : 'border-[#D5C9B6] dark:border-[#2A3E39]'
+                              }`}
+                            >
+                              {checked && <Check className="h-3.5 w-3.5" />}
+                            </button>
+                            <div className="flex-1 min-w-0 space-y-1">
+                              <p
+                                className={`text-sm font-semibold ${
+                                  checked
+                                    ? 'line-through text-[#6E7774] dark:text-[#889692]'
+                                    : 'text-[#18211F] dark:text-[#F0ECE4]'
+                                }`}
+                              >
+                                روز {toPersianDigits(item.day)}: {item.title}
+                              </p>
+                              <p className="text-xs text-[#56605D] dark:text-[#9BA8A4] leading-relaxed">
+                                {item.task}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => onQuickJump(item.targetTab, item.targetSubTab)}
+                                className="inline-flex items-center gap-1 pt-0.5 text-xs font-semibold text-[#155249] dark:text-[#7CC4B4] hover:underline cursor-pointer"
+                              >
+                                <span>{item.actionLabel}</span>
+                                <ArrowLeft className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#EFEAE0] dark:border-[#23332F] text-xs">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateWellnessPlan({...wellnessPlan, completedDays: []})}
+                        className="inline-flex items-center gap-1 text-[#56605D] dark:text-[#9BA8A4] hover:text-[#155249] dark:hover:text-[#7CC4B4] cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>شروع دوباره</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateWellnessPlan(null)}
+                        className="inline-flex items-center gap-1 text-[#94473A] dark:text-[#E59D90] hover:underline cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>حذف برنامه</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="sanctuary-panel-soft rounded-[28px] p-6 space-y-4">
+                <p className="text-xs font-medium text-[#9C7232] dark:text-[#D9BA7C]">
+                  برنامه اختصاصی ۷ روزه
+                </p>
+                <p className="text-sm text-[#4F5956] dark:text-[#B2BCB8] leading-relaxed">
+                  می‌توانی بعد از تست، یا همین الان به‌صورت دستی، یکی از مسیرهای ۷ روزه را شروع کنی:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      {id: 'anxiety', label: 'کاهش اضطراب'},
+                      {id: 'mood', label: 'تقویت روحیه'},
+                      {id: 'balance', label: 'تعادل و آرامش'},
+                    ] as const
+                  ).map((tr) => (
+                    <button
+                      key={tr.id}
+                      type="button"
+                      onClick={() => handleStartPlanTrack(tr.id)}
+                      className="min-h-[38px] rounded-full bg-[#155249] dark:bg-[#7CC4B4] px-4 py-1.5 text-xs font-medium text-white dark:text-[#0C1412] cursor-pointer"
+                    >
+                      شروع {tr.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
+
+            <div className="space-y-4">
+              <h2 className="font-poetic text-2xl font-bold text-[#18211F] dark:text-[#F4F0E8]">
+                تاریخچه تست‌های من
+              </h2>
+              {screenings.length === 0 ? (
+                <p className="text-sm text-[#56605D] dark:text-[#9BA8A4]">
+                  هنوز خودارزیابی ثبت نکرده‌ای. نتایج سنجش اضطراب و افسردگی فقط روی دستگاه خودت برای دنبال کردن روند آرامشت ذخیره می‌شوند.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#E5DDD0] dark:divide-[#23332F] border-y border-[#E5DDD0] dark:border-[#23332F]">
+                  {screenings.slice(0, 12).map((r) => {
+                    const pct = Math.round((r.score / r.maxScore) * 100);
+                    return (
+                      <div key={r.id} className="py-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                          <span className="font-semibold text-[#18211F] dark:text-[#F0ECE4]">
+                            {r.type === 'GAD-7' ? 'سنجش اضطراب' : 'سنجش افسردگی'} · {r.severity}
+                          </span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="tabular-nums text-xs text-[#56605D] dark:text-[#9BA8A4]">
+                              {toPersianDigits(r.score)} / {toPersianDigits(r.maxScore)} ·{' '}
+                              {new Date(r.createdAt).toLocaleDateString('fa-IR', {month: 'short', day: 'numeric'})}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteScreening(r.id)}
+                              className="min-h-[28px] min-w-[28px] flex items-center justify-center rounded-lg text-[#94473A] dark:text-[#E59D90] hover:bg-[#F7E9E5] dark:hover:bg-[#32201C] cursor-pointer"
+                              aria-label="حذف نتیجه تست"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-[#E5EDE7] dark:bg-[#1E2C29] overflow-hidden">
+                          <div
+                            style={{width: `${pct}%`}}
+                            className={`h-full ${
+                              pct >= 50 ? 'bg-[#B36052] dark:bg-[#E59D90]' : 'bg-[#155249] dark:bg-[#7CC4B4]'
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* 4. GRATITUDE JOURNAL, MIND DUMP, UNSENT LETTER & CBT */}
+      {/* 4. PERSONAL DIARY, GRATITUDE JOURNAL, MIND DUMP, UNSENT LETTER & CBT */}
       {subTab === 'journal' && (
         <div className="space-y-12">
+          {/* Persistent Personal Diary (دفتر خاطرات روزانه) */}
+          <section id="section-diary" className="scroll-mt-24 sanctuary-card rounded-[28px] p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-[#9C7232] dark:text-[#D9BA7C]">
+                  <BookOpenText className="h-4 w-4" />
+                  <span>دفتر خاطرات خصوصی · ویرایش، جستجو و ذخیره محلی</span>
+                </div>
+                <h2 className="font-poetic text-2xl font-bold text-[#18211F] dark:text-[#F4F0E8]">
+                  دفتر خاطرات روزانه
+                </h2>
+              </div>
+              <span className="text-xs text-[#56605D] dark:text-[#9BA8A4] tabular-nums">
+                {toPersianDigits(diaryEntries.length)} یادداشت
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-6 space-y-3.5">
+                <input
+                  type="text"
+                  value={diaryTitle}
+                  onChange={(e) => setDiaryTitle(e.target.value)}
+                  placeholder="عنوان کوتاه (مثلاً: یک غروب آرام...)"
+                  className="w-full min-h-[44px] rounded-xl border border-[#D5C9B6] dark:border-[#2A3E39] bg-[#F7F4EE]/70 dark:bg-[#0F1816] px-4 text-sm"
+                />
+
+                <div className="flex flex-wrap gap-2">
+                  {MOOD_OPTIONS.map((m) => {
+                    const active = diaryMood === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setDiaryMood(m.id)}
+                        className={`min-h-[36px] rounded-full px-4 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#155249] dark:bg-[#7CC4B4] text-white dark:text-[#0C1412]'
+                            : 'border border-[#DFD6C7] dark:border-[#273A35] text-[#4F5956] dark:text-[#B2BCB8]'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <textarea
+                  rows={5}
+                  value={diaryBody}
+                  onChange={(e) => setDiaryBody(e.target.value)}
+                  placeholder="امروز چه گذشت؟ احساسات و فکرهایت را آزادانه اینجا بنویس..."
+                  className="w-full rounded-2xl border border-[#D5C9B6] dark:border-[#2A3E39] bg-[#F7F4EE]/70 dark:bg-[#0F1816] p-4 text-sm leading-relaxed"
+                />
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleSaveDiary}
+                    disabled={!diaryBody.trim()}
+                    className="min-h-[44px] rounded-full bg-[#155249] dark:bg-[#7CC4B4] px-6 py-2.5 text-sm font-medium text-white dark:text-[#0C1412] disabled:opacity-40 cursor-pointer"
+                  >
+                    {editingDiaryId ? 'ذخیره تغییرات یادداشت' : 'ذخیره در دفتر خاطرات'}
+                  </button>
+                  {editingDiaryId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingDiaryId(null);
+                        setDiaryTitle('');
+                        setDiaryBody('');
+                      }}
+                      className="min-h-[40px] rounded-full border border-[#D5C9B6] dark:border-[#2A3E39] px-4 py-2 text-xs text-[#4F5956] dark:text-[#B2BCB8] cursor-pointer"
+                    >
+                      انصراف
+                    </button>
+                  )}
+                  <VoiceDictateButton
+                    compact={false}
+                    label="نوشتن با صدا"
+                    preferLocal={privacy.localOnlyMode}
+                    onTranscript={(txt) => setDiaryBody((p) => (p ? `${p} ${txt}` : txt))}
+                  />
+                  {diarySaved && (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#155249] dark:text-[#7CC4B4]">
+                      <Check className="h-4 w-4" />
+                      ذخیره شد
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 space-y-4">
+                <div className="relative">
+                  <Search className="h-4 w-4 text-[#6E7774] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={diarySearch}
+                    onChange={(e) => setDiarySearch(e.target.value)}
+                    placeholder="جستجو در خاطرات قبلی..."
+                    className="w-full min-h-[42px] rounded-xl border border-[#DFD6C7] dark:border-[#273A35] bg-[#F7F4EE]/60 dark:bg-[#0F1816] pr-10 pl-4 text-xs sm:text-sm"
+                  />
+                </div>
+
+                {(() => {
+                  const q = diarySearch.trim();
+                  const filtered = q
+                    ? diaryEntries.filter((d) => d.title.includes(q) || d.body.includes(q))
+                    : diaryEntries;
+                  if (filtered.length === 0) {
+                    return (
+                      <p className="text-sm text-[#56605D] dark:text-[#9BA8A4] py-6">
+                        {diaryEntries.length === 0
+                          ? 'هنوز یادداشتی ثبت نکرده‌ای. اولین خط دفتر خاطراتت فقط روی همین دستگاه ذخیره می‌شود.'
+                          : 'یادداشتی با این عبارت پیدا نشد.'}
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="divide-y divide-[#EFEAE0] dark:divide-[#23332F] max-h-[340px] overflow-y-auto pl-1">
+                      {filtered.map((entry) => {
+                        const meta = MOOD_OPTIONS.find((m) => m.id === entry.mood);
+                        return (
+                          <article key={entry.id} className="py-3.5 space-y-1.5">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <h3 className="text-sm font-semibold text-[#18211F] dark:text-[#F0ECE4] truncate">
+                                  {entry.title}
+                                </h3>
+                                <p className="text-[11px] text-[#6E7774] dark:text-[#889692] tabular-nums">
+                                  {new Date(entry.createdAt).toLocaleDateString('fa-IR', {
+                                    weekday: 'short',
+                                    month: 'long',
+                                    day: 'numeric',
+                                  })}{' '}
+                                  {meta ? `· ${meta.label}` : ''}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditDiary(entry)}
+                                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#155249] dark:text-[#7CC4B4] hover:bg-[#E2EFEA] dark:hover:bg-[#19302B] cursor-pointer"
+                                  aria-label="ویرایش یادداشت"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteDiary(entry.id)}
+                                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#94473A] dark:text-[#E59D90] hover:bg-[#F7E9E5] dark:hover:bg-[#32201C] cursor-pointer"
+                                  aria-label="حذف یادداشت"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                            <p className="text-xs sm:text-sm text-[#4F5956] dark:text-[#B2BCB8] leading-relaxed whitespace-pre-line">
+                              {entry.body}
+                            </p>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+          </section>
+
           {/* Gratitude / Shokrgzari with ceremonial candle toggle */}
-          <section className={`rounded-3xl border p-6 sm:p-8 space-y-5 transition-colors ${
+          <section id="section-gratitude" className={`scroll-mt-24 rounded-3xl border p-6 sm:p-8 space-y-5 transition-colors ${
             candleLit
               ? 'border-[#C8B27B]/60 bg-[#FAF6EC] dark:bg-[#1F1C14]'
               : 'border-[#E5DDD0] dark:border-[#23332F] sanctuary-card'
@@ -1018,11 +1515,21 @@ export function JournalAndMoodView({
 
             {goodThings.length > 0 && (
               <div className="pt-4 border-t border-[#E4ECE6] dark:border-[#253531] grid grid-cols-1 md:grid-cols-2 gap-4">
-                {goodThings.slice(0, 4).map((g) => (
+                {goodThings.slice(0, 6).map((g) => (
                   <div key={g.id} className="space-y-1 text-xs sm:text-sm">
-                    <p className="text-[11px] text-[#6E7774] tabular-nums">
-                      {new Date(g.createdAt).toLocaleDateString('fa-IR', {month: 'long', day: 'numeric'})}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-[#6E7774] tabular-nums">
+                        {new Date(g.createdAt).toLocaleDateString('fa-IR', {month: 'long', day: 'numeric'})}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteGoodThing(g.id)}
+                        className="min-h-[26px] min-w-[26px] flex items-center justify-center rounded-md text-[#94473A] dark:text-[#E59D90] hover:bg-[#F7E9E5] dark:hover:bg-[#32201C] cursor-pointer"
+                        aria-label="حذف شکرگزاری"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                     <ul className="list-disc pr-4 space-y-0.5 text-[#394A46] dark:text-[#CBD9D5]">
                       {g.items.map((item, idx) => (
                         <li key={idx}>{item}</li>
@@ -1035,7 +1542,7 @@ export function JournalAndMoodView({
           </section>
 
           {/* Mind Dump + Unsent Letter */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+          <div id="section-dump" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 gap-10">
             <div className="space-y-4">
               <h2 className="font-poetic text-2xl font-bold text-[#18211F] dark:text-[#F4F0E8]">
                 تخلیه ذهن ۳ دقیقه‌ای
@@ -1111,7 +1618,7 @@ export function JournalAndMoodView({
           </div>
 
           {/* CBT Reframer */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 border-t border-[#E5DDD0] dark:border-[#23332F] pt-10">
+          <div id="section-cbt" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-10 border-t border-[#E5DDD0] dark:border-[#23332F] pt-10">
             <div className="lg:col-span-6 space-y-4">
               <h2 className="font-poetic text-2xl font-bold text-[#18211F] dark:text-[#F4F0E8]">
                 بازنگری افکار نگران‌کننده
@@ -1184,10 +1691,20 @@ export function JournalAndMoodView({
 
               {cbtEntries.length > 0 && (
                 <div className="divide-y divide-[#EFEAE0] dark:divide-[#23332F] border-t border-[#E5DDD0] dark:border-[#23332F]">
-                  {cbtEntries.slice(0, 4).map((e) => (
-                    <div key={e.id} className="py-3 space-y-1">
-                      <p className="text-[11px] text-[#6E7774]">{e.context} · {e.pattern}</p>
-                      <p className="text-sm text-[#18211F] dark:text-[#F0ECE4]">{e.balancedThought}</p>
+                  {cbtEntries.slice(0, 6).map((e) => (
+                    <div key={e.id} className="py-3 flex items-start justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <p className="text-[11px] text-[#6E7774]">{e.context} · {e.pattern}</p>
+                        <p className="text-sm text-[#18211F] dark:text-[#F0ECE4]">{e.balancedThought}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteCbt(e.id)}
+                        className="min-h-[28px] min-w-[28px] flex items-center justify-center rounded-lg text-[#94473A] dark:text-[#E59D90] hover:bg-[#F7E9E5] dark:hover:bg-[#32201C] cursor-pointer shrink-0"
+                        aria-label="حذف بازنگری فکر"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   ))}
                 </div>

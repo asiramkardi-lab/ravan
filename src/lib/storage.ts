@@ -3,6 +3,7 @@ import type {
   CbtEntry,
   ChatMessage,
   CustomCopingCard,
+  DiaryEntry,
   EstekharehEntry,
   FamilyMoodMember,
   GoodThingEntry,
@@ -10,6 +11,7 @@ import type {
   MoodEntry,
   PrivacySettings,
   ScreeningRecord,
+  SevenDayPlanState,
   SleepEntry,
   VoiceMemoryItem,
 } from '../types';
@@ -31,6 +33,9 @@ export const STORAGE_KEYS = {
   estekhareh: 'nafas_estekhareh_v1',
   affirmFavs: 'nafas_affirm_favs_v1',
   customCards: 'nafas_custom_coping_v1',
+  diary: 'nafas_diary_v1',
+  wellnessPlan: 'nafas_hana_plan_v1',
+  savedTips: 'nafas_saved_tips_v1',
   theme: 'nafas_theme_v1',
 } as const;
 
@@ -39,6 +44,9 @@ export const STORAGE_LABELS: Record<string, string> = {
   [STORAGE_KEYS.sleep]: 'ثبت‌های خواب',
   [STORAGE_KEYS.screenings]: 'تاریخچه سنجش اضطراب و افسردگی',
   [STORAGE_KEYS.goodThings]: 'دفتر قدردانی و شکرگزاری',
+  [STORAGE_KEYS.diary]: 'دفتر خاطرات شخصی',
+  [STORAGE_KEYS.wellnessPlan]: 'برنامه ۷ روزه اختصاصی',
+  [STORAGE_KEYS.savedTips]: 'دانستنی‌های ذخیره‌شده',
   [STORAGE_KEYS.cbt]: 'برگه‌های بازنگری افکار',
   [STORAGE_KEYS.chat]: 'تاریخچه گفتگو با همراه',
   [STORAGE_KEYS.family]: 'حلقه خانواده محلی',
@@ -192,6 +200,41 @@ export const loadCustomCopingCards = (): CustomCopingCard[] =>
 export const saveCustomCopingCards = (items: CustomCopingCard[]) =>
   safeWrite(STORAGE_KEYS.customCards, items.slice(0, 30));
 
+export const loadDiaryEntries = (): DiaryEntry[] =>
+  safeReadArray<DiaryEntry>(STORAGE_KEYS.diary);
+export const saveDiaryEntries = (items: DiaryEntry[]) =>
+  safeWrite(STORAGE_KEYS.diary, items.slice(0, 200));
+
+export const loadSavedTips = (): string[] =>
+  safeReadArray<string>(STORAGE_KEYS.savedTips).filter((id) => typeof id === 'string');
+export const saveSavedTips = (ids: string[]) => safeWrite(STORAGE_KEYS.savedTips, ids);
+
+export const loadWellnessPlan = (): SevenDayPlanState | null => {
+  const val = safeRead<unknown>(STORAGE_KEYS.wellnessPlan, null);
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return null;
+  const obj = val as Partial<SevenDayPlanState>;
+  if (obj.kind !== 'balance' && obj.kind !== 'anxiety' && obj.kind !== 'mood') return null;
+  return {
+    kind: obj.kind,
+    sourceLabel: typeof obj.sourceLabel === 'string' ? obj.sourceLabel : 'سنجش سلامت روان',
+    severity: typeof obj.severity === 'string' ? obj.severity : 'متعادل',
+    score: typeof obj.score === 'number' && Number.isFinite(obj.score) ? obj.score : 0,
+    maxScore: typeof obj.maxScore === 'number' && Number.isFinite(obj.maxScore) ? obj.maxScore : 21,
+    startedAt: typeof obj.startedAt === 'string' ? obj.startedAt : new Date().toISOString(),
+    completedDays: Array.isArray(obj.completedDays)
+      ? obj.completedDays.filter((n) => typeof n === 'number')
+      : [],
+  };
+};
+export const saveWellnessPlan = (plan: SevenDayPlanState | null) => {
+  try {
+    if (!plan) localStorage.removeItem(STORAGE_KEYS.wellnessPlan);
+    else localStorage.setItem(STORAGE_KEYS.wellnessPlan, JSON.stringify(plan));
+  } catch {
+    // ignore storage errors
+  }
+};
+
 export function getTodayIsoDate(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -296,6 +339,33 @@ export function exportAllLocalData(): string {
   }
   snapshot.data = dataBag;
   return JSON.stringify(snapshot, null, 2);
+}
+
+export function importAllLocalData(jsonText: string): {ok: boolean; restoredKeys: number; error?: string} {
+  try {
+    const parsed = JSON.parse(jsonText) as {data?: Record<string, unknown>};
+    const bag = parsed && typeof parsed === 'object' && parsed.data && typeof parsed.data === 'object'
+      ? parsed.data
+      : parsed && typeof parsed === 'object'
+        ? (parsed as Record<string, unknown>)
+        : null;
+    if (!bag) return {ok: false, restoredKeys: 0, error: 'فرمت فایل پشتیبان معتبر نیست.'};
+
+    const allowedKeys = new Set<string>(Object.values(STORAGE_KEYS));
+    let restoredKeys = 0;
+    for (const [k, v] of Object.entries(bag)) {
+      if (!allowedKeys.has(k)) continue;
+      if (v === undefined || v === null) continue;
+      localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      restoredKeys += 1;
+    }
+    if (restoredKeys === 0) {
+      return {ok: false, restoredKeys: 0, error: 'هیچ داده سازگاری در این فایل پیدا نشد.'};
+    }
+    return {ok: true, restoredKeys};
+  } catch {
+    return {ok: false, restoredKeys: 0, error: 'خواندن فایل پشتیبان انجام نشد. مطمئن شو فایل پشتیبان نَفَس را انتخاب کرده‌ای.'};
+  }
 }
 
 export function clearAllLocalData() {

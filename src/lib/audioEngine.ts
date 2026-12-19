@@ -183,6 +183,82 @@ class AmbientAudioEngine {
       src.start();
       pulseLfo.start();
       stopFns.push(() => src.stop(), () => pulseLfo.stop());
+    } else if (id === 'sea') {
+      // Slow rolling ocean waves via LFO-swept lowpass noise
+      const src = ctx.createBufferSource();
+      src.buffer = this.createNoiseBuffer(ctx, 'pink');
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 620;
+
+      const waveMod = ctx.createGain();
+      waveMod.gain.value = 0.55;
+
+      const waveLfo = ctx.createOscillator();
+      waveLfo.type = 'sine';
+      waveLfo.frequency.value = 0.11; // calm ~9s ocean tide cycle
+
+      const lfoToFreq = ctx.createGain();
+      lfoToFreq.gain.value = 340;
+      const lfoToGain = ctx.createGain();
+      lfoToGain.gain.value = 0.28;
+
+      waveLfo.connect(lfoToFreq);
+      lfoToFreq.connect(filter.frequency);
+      waveLfo.connect(lfoToGain);
+      lfoToGain.connect(waveMod.gain);
+
+      src.connect(filter);
+      filter.connect(waveMod);
+      waveMod.connect(trackGain);
+      src.start();
+      waveLfo.start();
+      stopFns.push(() => src.stop(), () => waveLfo.stop());
+    } else if (id === 'fire') {
+      // Warm low hearth rumble plus gentle wood crackle texture
+      const rumble = ctx.createBufferSource();
+      rumble.buffer = this.createNoiseBuffer(ctx, 'brown');
+      rumble.loop = true;
+
+      const lowFilter = ctx.createBiquadFilter();
+      lowFilter.type = 'lowpass';
+      lowFilter.frequency.value = 300;
+
+      const rumbleGain = ctx.createGain();
+      rumbleGain.gain.value = 0.72;
+
+      rumble.connect(lowFilter);
+      lowFilter.connect(rumbleGain);
+      rumbleGain.connect(trackGain);
+      rumble.start();
+
+      // Sparse soft crackle pops buffer
+      const crackleLen = ctx.sampleRate * 4;
+      const crackleBuf = ctx.createBuffer(1, crackleLen, ctx.sampleRate);
+      const cData = crackleBuf.getChannelData(0);
+      for (let i = 0; i < crackleLen; i++) {
+        cData[i] = Math.random() > 0.9986 ? (Math.random() * 2 - 1) * 0.65 : 0;
+      }
+      const crackle = ctx.createBufferSource();
+      crackle.buffer = crackleBuf;
+      crackle.loop = true;
+
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = 2100;
+      band.Q.value = 0.9;
+
+      const crackleGain = ctx.createGain();
+      crackleGain.gain.value = 0.35;
+
+      crackle.connect(band);
+      band.connect(crackleGain);
+      crackleGain.connect(trackGain);
+      crackle.start();
+
+      stopFns.push(() => rumble.stop(), () => crackle.stop());
     } else {
       // Desert night warm drone
       const src = ctx.createBufferSource();

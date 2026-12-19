@@ -1,9 +1,10 @@
-import {useState} from 'react';
-import {Download, ShieldCheck, Trash2, X} from 'lucide-react';
+import {useRef, useState} from 'react';
+import {Download, ShieldCheck, Trash2, Upload, X} from 'lucide-react';
 import {
   clearAllLocalData,
   exportAllLocalData,
   getStorageAudit,
+  importAllLocalData,
   toPersianDigits,
 } from '../lib/storage';
 import type {PrivacySettings} from '../types';
@@ -14,6 +15,7 @@ interface PrivacyCenterModalProps {
   privacy: PrivacySettings;
   onUpdatePrivacy: (next: PrivacySettings) => void;
   onDataCleared: () => void;
+  onDataRestored?: () => void;
 }
 
 export function PrivacyCenterModal({
@@ -22,9 +24,11 @@ export function PrivacyCenterModal({
   privacy,
   onUpdatePrivacy,
   onDataCleared,
+  onDataRestored,
 }: PrivacyCenterModalProps) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!open) return null;
 
@@ -43,6 +47,24 @@ export function PrivacyCenterModal({
     a.remove();
     URL.revokeObjectURL(url);
     setStatusMessage('نسخه پشتیبان روی دستگاهت ذخیره شد.');
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const result = importAllLocalData(text);
+      if (!result.ok) {
+        setStatusMessage(result.error || 'بازیابی انجام نشد.');
+        return;
+      }
+      setStatusMessage(`${toPersianDigits(result.restoredKeys)} بخش از نسخه پشتیبان بازیابی شد.`);
+      onDataRestored?.();
+    } catch {
+      setStatusMessage('خواندن فایل انتخاب‌شده ناموفق بود.');
+    }
   };
 
   const handleConfirmClear = () => {
@@ -168,16 +190,34 @@ export function PrivacyCenterModal({
           </p>
         )}
 
-        {/* Export & Wipe actions */}
+        {/* Export, Restore & Wipe actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E4ECE6] dark:border-[#21312E]">
-          <button
-            type="button"
-            onClick={handleExport}
-            className="min-h-[42px] inline-flex items-center gap-2 rounded-xl border border-[#D5C9B6] dark:border-[#2A3E39] px-4 py-2 text-xs sm:text-sm font-medium text-[#18211F] dark:text-[#F0ECE4] hover:bg-[#EFEAE0] dark:hover:bg-[#1B2A27] cursor-pointer"
-          >
-            <Download className="h-4 w-4" />
-            <span>دریافت نسخه پشتیبان</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="min-h-[42px] inline-flex items-center gap-2 rounded-xl border border-[#D5C9B6] dark:border-[#2A3E39] px-4 py-2 text-xs sm:text-sm font-medium text-[#18211F] dark:text-[#F0ECE4] hover:bg-[#EFEAE0] dark:hover:bg-[#1B2A27] cursor-pointer"
+            >
+              <Download className="h-4 w-4" />
+              <span>دریافت پشتیبان</span>
+            </button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={(e) => void handleImportFile(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="min-h-[42px] inline-flex items-center gap-2 rounded-xl border border-[#D5C9B6] dark:border-[#2A3E39] px-4 py-2 text-xs sm:text-sm font-medium text-[#18211F] dark:text-[#F0ECE4] hover:bg-[#EFEAE0] dark:hover:bg-[#1B2A27] cursor-pointer"
+            >
+              <Upload className="h-4 w-4" />
+              <span>بازیابی پشتیبان</span>
+            </button>
+          </div>
 
           {!confirmClear ? (
             <button

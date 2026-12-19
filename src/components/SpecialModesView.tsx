@@ -33,6 +33,7 @@ interface SpecialModesViewProps {
   privacy: PrivacySettings;
   onUpdatePrivacy: (next: PrivacySettings) => void;
   onQuickMoodFromSenior: (mood: MoodId) => void;
+  initialSubTab?: 'senior' | 'konkoor' | 'family';
 }
 
 const FAMILY_ROLES: Array<FamilyMoodMember['role']> = [
@@ -53,8 +54,9 @@ export function SpecialModesView({
   privacy,
   onUpdatePrivacy,
   onQuickMoodFromSenior,
+  initialSubTab = 'senior',
 }: SpecialModesViewProps) {
-  const [subTab, setSubTab] = useState<'senior' | 'konkoor' | 'family'>('senior');
+  const [subTab, setSubTab] = useState<'senior' | 'konkoor' | 'family'>(initialSubTab);
 
   // Senior voice recording (MediaRecorder for Audio Memory Album)
   const [isRecording, setIsRecording] = useState(false);

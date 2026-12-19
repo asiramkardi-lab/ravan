@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {
+  Bookmark,
   BookOpen,
   Check,
   Copy,
@@ -7,11 +8,13 @@ import {
   RefreshCw,
   ScrollText,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import {
   ASSET_IMAGES,
   ESTEKHAREH_RECORDS,
   HAFEZ_POEMS,
+  MENTAL_HEALTH_TIPS,
   POSITIVE_AFFIRMATIONS,
   TAAROF_PRESETS,
 } from '../data/persianContent';
@@ -29,9 +32,13 @@ interface CultureAndRitualViewProps {
   privacy: PrivacySettings;
   estekharehHistory: EstekharehEntry[];
   onAddEstekhareh: (entry: EstekharehEntry) => void;
+  onDeleteEstekhareh: (id: string) => void;
+  onClearEstekharehHistory: () => void;
   affirmFavs: string[];
   onToggleAffirmFav: (id: string) => void;
-  initialSubTab?: 'taarof' | 'hafez' | 'estekhareh' | 'affirmations';
+  savedTips: string[];
+  onToggleSavedTip: (id: string) => void;
+  initialSubTab?: 'taarof' | 'hafez' | 'estekhareh' | 'affirmations' | 'tips';
 }
 
 interface TaarofResult {
@@ -61,13 +68,18 @@ export function CultureAndRitualView({
   privacy,
   estekharehHistory,
   onAddEstekhareh,
+  onDeleteEstekhareh,
+  onClearEstekharehHistory,
   affirmFavs,
   onToggleAffirmFav,
+  savedTips,
+  onToggleSavedTip,
   initialSubTab = 'taarof',
 }: CultureAndRitualViewProps) {
-  const [subTab, setSubTab] = useState<'taarof' | 'hafez' | 'estekhareh' | 'affirmations'>(
+  const [subTab, setSubTab] = useState<'taarof' | 'hafez' | 'estekhareh' | 'affirmations' | 'tips'>(
     initialSubTab
   );
+  const [tipFilter, setTipFilter] = useState('همه');
 
   // Ta'arof analyzer state
   const [relation, setRelation] = useState('خانواده یا آشنا');
@@ -238,6 +250,7 @@ export function CultureAndRitualView({
               {id: 'hafez', label: 'فال حافظ'},
               {id: 'estekhareh', label: 'استخاره (آوینی)'},
               {id: 'affirmations', label: 'جملات مثبت'},
+              {id: 'tips', label: 'دانستنی‌ها'},
             ] as const
           ).map((t) => (
             <button
@@ -653,28 +666,47 @@ export function CultureAndRitualView({
 
           {estekharehHistory.length > 0 && (
             <div className="space-y-3 pt-4 border-t border-[#E5DDD0] dark:border-[#23332F]">
-              <h3 className="text-sm font-semibold text-[#18211F] dark:text-[#F0ECE4]">
-                تاریخچه استخاره‌های اخیر
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[#18211F] dark:text-[#F0ECE4]">
+                  تاریخچه استخاره‌های اخیر ({toPersianDigits(estekharehHistory.length)})
+                </h3>
+                <button
+                  type="button"
+                  onClick={onClearEstekharehHistory}
+                  className="text-xs font-medium text-[#94473A] dark:text-[#E59D90] hover:underline cursor-pointer"
+                >
+                  پاک کردن تاریخچه
+                </button>
+              </div>
               <div className="divide-y divide-[#EFEAE0] dark:divide-[#23332F]">
-                {estekharehHistory.slice(0, 6).map((h) => (
+                {estekharehHistory.slice(0, 12).map((h) => (
                   <div
                     key={h.id}
-                    className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
+                    className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm"
                   >
-                    <div className="space-y-0.5">
+                    <div className="space-y-0.5 min-w-0">
                       <p className="font-medium text-[#18211F] dark:text-[#F0ECE4]">
                         سوره {h.surah} ({h.ayah}) · {h.resultLevel}
                       </p>
                       {h.intention && (
-                        <p className="text-xs text-[#6E7774] dark:text-[#889692]">
+                        <p className="text-xs text-[#6E7774] dark:text-[#889692] truncate">
                           نیت: {h.intention}
                         </p>
                       )}
                     </div>
-                    <span className="text-[11px] text-[#6E7774] dark:text-[#889692] tabular-nums">
-                      {new Date(h.createdAt).toLocaleDateString('fa-IR')}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[11px] text-[#6E7774] dark:text-[#889692] tabular-nums">
+                        {new Date(h.createdAt).toLocaleDateString('fa-IR')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteEstekhareh(h.id)}
+                        className="min-h-[30px] min-w-[30px] flex items-center justify-center rounded-lg text-[#94473A] dark:text-[#E59D90] hover:bg-[#F7E9E5] dark:hover:bg-[#32201C] cursor-pointer"
+                        aria-label="حذف استخاره"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -778,6 +810,107 @@ export function CultureAndRitualView({
           )}
         </div>
       )}
+
+      {/* 5. MENTAL HEALTH TIPS & MICRO-READS (ترفندها و دانستنی‌های سلامت روان) */}
+      {subTab === 'tips' && (
+        <div className="space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-[#9C7232] dark:text-[#D9BA7C]">
+                مطالعه کوتاه و کاربردی · قابل ذخیره برای روزهای شلوغ
+              </p>
+              <h2 className="font-poetic text-2xl sm:text-3xl font-bold text-[#18211F] dark:text-[#F4F0E8]">
+                ترفندها و دانستنی‌های سلامت روان
+              </h2>
+            </div>
+            <span className="text-xs text-[#56605D] dark:text-[#9BA8A4] tabular-nums">
+              {toPersianDigits(savedTips.length)} نکته ذخیره شده
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              'همه',
+              'ذخیره‌شده',
+              ...Array.from(new Set(MENTAL_HEALTH_TIPS.map((t) => t.category))),
+            ].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setTipFilter(cat)}
+                className={`min-h-[36px] rounded-full px-4 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                  tipFilter === cat
+                    ? 'bg-[#155249] dark:bg-[#7CC4B4] text-white dark:text-[#0C1412]'
+                    : 'border border-[#DFD6C7] dark:border-[#273A35] sanctuary-card text-[#4F5956] dark:text-[#B2BCB8]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {(() => {
+            const list = MENTAL_HEALTH_TIPS.filter((t) => {
+              if (tipFilter === 'همه') return true;
+              if (tipFilter === 'ذخیره‌شده') return savedTips.includes(t.id);
+              return t.category === tipFilter;
+            });
+            if (list.length === 0) {
+              return (
+                <p className="text-sm text-[#56605D] dark:text-[#9BA8A4] py-6">
+                  هنوز دانستنی‌ای در این دسته ذخیره نکرده‌ای.
+                </p>
+              );
+            }
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {list.map((tip) => {
+                  const saved = savedTips.includes(tip.id);
+                  return (
+                    <article
+                      key={tip.id}
+                      className="sanctuary-card rounded-[24px] p-6 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-[#9C7232] dark:text-[#D9BA7C] font-medium">
+                            {tip.category} · {tip.readTime}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onToggleSavedTip(tip.id)}
+                            className={`inline-flex items-center gap-1 cursor-pointer ${
+                              saved
+                                ? 'text-[#155249] dark:text-[#7CC4B4] font-semibold'
+                                : 'text-[#6E7774] dark:text-[#889692]'
+                            }`}
+                          >
+                            <Bookmark className="h-3.5 w-3.5" />
+                            <span>{saved ? 'ذخیره شد' : 'ذخیره'}</span>
+                          </button>
+                        </div>
+                        <h3 className="text-base sm:text-lg font-semibold text-[#18211F] dark:text-[#F0ECE4] leading-snug">
+                          {tip.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[#4F5956] dark:text-[#B2BCB8] leading-[1.85]">
+                          {tip.summary}
+                        </p>
+                      </div>
+                      <div className="pt-3 border-t border-[#EFEAE0] dark:border-[#23332F] space-y-2">
+                        <p className="text-xs font-medium text-[#155249] dark:text-[#7CC4B4] leading-relaxed">
+                          تمرین کوتاه: {tip.practice}
+                        </p>
+                        <SpeakButton text={`${tip.title}. ${tip.summary} ${tip.practice}`} label="شنیدن" />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+      )}
     </div>
   );
 }
+

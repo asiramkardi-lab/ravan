@@ -182,7 +182,7 @@ export interface BreathingPreset {
 }
 
 export interface SoundTrack {
-  id: 'rain' | 'samovar' | 'forest' | 'metro' | 'desert';
+  id: 'rain' | 'sea' | 'forest' | 'fire' | 'samovar' | 'metro' | 'desert';
   title: string;
   subtitle: string;
   image?: string;
@@ -194,3 +194,33 @@ export interface AffirmationItem {
   category: string;
   text: string;
 }
+
+export interface DiaryEntry {
+  id: string;
+  title: string;
+  body: string;
+  mood: MoodId;
+  createdAt: string;
+}
+
+export type WellnessPlanKind = 'balance' | 'anxiety' | 'mood';
+
+export interface SevenDayPlanState {
+  kind: WellnessPlanKind;
+  sourceLabel: string;
+  severity: string;
+  score: number;
+  maxScore: number;
+  startedAt: string;
+  completedDays: number[];
+}
+
+export interface MentalHealthTip {
+  id: string;
+  category: string;
+  title: string;
+  summary: string;
+  practice: string;
+  readTime: string;
+}
+

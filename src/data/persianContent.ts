@@ -3,9 +3,12 @@ import type {
   BreathingPreset,
   EstekharehRecord,
   HafezPoem,
+  MentalHealthTip,
   MoodId,
+  NavTab,
   SoundTrack,
   TriggerTag,
+  WellnessPlanKind,
 } from '../types';
 
 export const ASSET_IMAGES = {
@@ -17,6 +20,8 @@ export const ASSET_IMAGES = {
   northernForest: '/src/assets/images/sound_northern_forest_1797682401688.jpg',
   hafezStill: '/src/assets/images/hafez_poetry_still_1797682404007.jpg',
   desertNight: '/src/assets/images/sound_desert_night_1797684338265.jpg',
+  oceanWaves: '/src/assets/images/sound_ocean_waves_1797694327943.jpg',
+  warmFireplace: '/src/assets/images/sound_warm_fireplace_1797694328722.jpg',
   calmBox: '/src/assets/images/calm_box_sanctuary_1797684336612.jpg',
   estekharehStill: '/src/assets/images/estekhareh_sanctuary_1797684337625.jpg',
 } as const;
@@ -138,11 +143,11 @@ export const SOUND_TRACKS: SoundTrack[] = [
     accentNote: 'مناسب خواب و کاهش شلوغی ذهن',
   },
   {
-    id: 'samovar',
-    title: 'خانه مادربزرگ',
-    subtitle: 'قل‌قل ملایم سماور و گرمای صبحگاهی',
-    image: ASSET_IMAGES.grandmaSamovar,
-    accentNote: 'حس آشنایی و امنیت کودکی',
+    id: 'sea',
+    title: 'موج‌های دریا',
+    subtitle: 'رفت‌وآمد آرام موج روی ساحل در غروب طلایی',
+    image: ASSET_IMAGES.oceanWaves,
+    accentNote: 'مناسب رهایی از تنش و آرام‌سازی عمیق',
   },
   {
     id: 'forest',
@@ -150,6 +155,20 @@ export const SOUND_TRACKS: SoundTrack[] = [
     subtitle: 'نسیم مه‌آلود لابه‌لای درختان هیرکانی',
     image: ASSET_IMAGES.northernForest,
     accentNote: 'مناسب تمرکز و مطالعه',
+  },
+  {
+    id: 'fire',
+    title: 'آتش و هیزُم',
+    subtitle: 'گرمای آرام شعله و صدای ملایم سوختن چوب',
+    image: ASSET_IMAGES.warmFireplace,
+    accentNote: 'حس امنیت و دلگرمی شب‌های سرد',
+  },
+  {
+    id: 'samovar',
+    title: 'خانه مادربزرگ',
+    subtitle: 'قل‌قل ملایم سماور و گرمای صبحگاهی',
+    image: ASSET_IMAGES.grandmaSamovar,
+    accentNote: 'حس آشنایی و امنیت کودکی',
   },
   {
     id: 'desert',
@@ -171,10 +190,11 @@ export const SOUND_PRESET_MIXES: Array<{
   label: string;
   mix: Record<SoundTrack['id'], number>;
 }> = [
-  {id: 'tehran-cozy', label: 'باران و سماور', mix: {rain: 0.55, samovar: 0.35, forest: 0, desert: 0, metro: 0}},
-  {id: 'deep-sleep', label: 'خواب عمیق شبانه', mix: {rain: 0.4, samovar: 0, forest: 0, desert: 0.45, metro: 0}},
-  {id: 'focus', label: 'تمرکز جنگل', mix: {rain: 0.2, samovar: 0, forest: 0.6, desert: 0, metro: 0}},
-  {id: 'noise-mask', label: 'سکوت در همهمه', mix: {rain: 0.35, samovar: 0, forest: 0, desert: 0, metro: 0.35}},
+  {id: 'tehran-cozy', label: 'باران و آتش', mix: {rain: 0.45, sea: 0, forest: 0, fire: 0.4, samovar: 0, desert: 0, metro: 0}},
+  {id: 'sea-calm', label: 'ساحل و شب آرام', mix: {rain: 0, sea: 0.55, forest: 0, fire: 0, samovar: 0, desert: 0.25, metro: 0}},
+  {id: 'grandma-tea', label: 'باران و سماور', mix: {rain: 0.5, sea: 0, forest: 0, fire: 0, samovar: 0.35, desert: 0, metro: 0}},
+  {id: 'focus', label: 'تمرکز جنگل', mix: {rain: 0.2, sea: 0, forest: 0.6, fire: 0, samovar: 0, desert: 0, metro: 0}},
+  {id: 'noise-mask', label: 'سکوت در همهمه', mix: {rain: 0.3, sea: 0.2, forest: 0, fire: 0, samovar: 0, desert: 0, metro: 0.35}},
 ];
 
 export const DAILY_CALM_CARDS: Array<{title: string; line: string; tag: string}> = [
@@ -567,3 +587,141 @@ export const CRISIS_HOTLINES = [
   {number: '۱۴۸۰', title: 'صدای مشاور بهزیستی', note: 'مشاوره رایگان روان‌شناسی'},
   {number: '۱۱۵', title: 'اورژانس پزشکی', note: 'در موارد خطر جسمی فوری'},
 ];
+
+export interface WellnessPlanDay {
+  day: number;
+  title: string;
+  task: string;
+  actionLabel: string;
+  targetTab: NavTab;
+  targetSubTab: string;
+}
+
+export const SEVEN_DAY_PLANS: Record<
+  WellnessPlanKind,
+  {title: string; subtitle: string; days: WellnessPlanDay[]}
+> = {
+  anxiety: {
+    title: 'برنامه ۷ روزه کاهش اضطراب',
+    subtitle: 'تمرین‌های کوتاه و ملایم برای آرام کردن بدن و کند کردن فکرهای پرتکرار.',
+    days: [
+      {day: 1, title: 'بازگرداندن ریتم نفس', task: '۴ چرخه تنفس ۴-۷-۸ انجام بده تا سیستم عصبی علامت امنیت بگیرد.', actionLabel: 'تمرین نفس', targetTab: 'breathe', targetSubTab: 'breath'},
+      {day: 2, title: 'زمین‌گیری در لحظه حال', task: 'تمرین ۵-۴-۳-۲-۱ را برای بیرون آمدن از شلوغی فکرها امتحان کن.', actionLabel: 'زمین‌گیری', targetTab: 'breathe', targetSubTab: 'grounding'},
+      {day: 3, title: 'شناسایی محرک‌های اضطراب', task: 'حالت را همراه با عامل اصلی (کار، خبر، خواب یا خانواده) ثبت کن.', actionLabel: 'ثبت حال', targetTab: 'journal', targetSubTab: 'dashboard'},
+      {day: 4, title: 'صدای طبیعت برای رهایی', task: '۱۰ دقیقه به صدای باران یا موج دریا گوش بده و کار دیگری نکن.', actionLabel: 'پخش صدا', targetTab: 'breathe', targetSubTab: 'sound'},
+      {day: 5, title: 'به چالش کشیدن نگرانی', task: 'یک فکر نگران‌کننده را در بخش بازنگری افکار بررسی و متعادل کن.', actionLabel: 'بازنگری فکر', targetTab: 'journal', targetSubTab: 'journal'},
+      {day: 6, title: 'مراقبت از خواب شبانه', task: 'ساعت و کیفیت خوابت را ثبت کن و یک ساعت قبل از خواب صفحه خبر را ببند.', actionLabel: 'ثبت خواب', targetTab: 'journal', targetSubTab: 'sleep'},
+      {day: 7, title: 'مرور آرامش و قدردانی', task: 'سه چیز کوچک که این هفته کمکت کردند آرام‌تر باشی بنویس.', actionLabel: 'دفتر قدردانی', targetTab: 'journal', targetSubTab: 'journal'},
+    ],
+  },
+  mood: {
+    title: 'برنامه ۷ روزه تقویت روحیه و انرژی',
+    subtitle: 'قدم‌های کوچک و بدون فشار برای روزهایی که خستگی یا بی‌حوصلگی سنگین است.',
+    days: [
+      {day: 1, title: 'یک یادداشت ساده در دفتر خاطرات', task: 'بدون قضاوت فقط ۲ جمله از احساست در دفتر خاطرات روزانه بنویس.', actionLabel: 'دفتر خاطرات', targetTab: 'journal', targetSubTab: 'journal'},
+      {day: 2, title: 'دیدن سه خوبی کوچک', task: 'حتی چیزهای ساده مثل یک چای گرم یا نور آفتاب را ثبت کن.', actionLabel: 'شکرگزاری', targetTab: 'journal', targetSubTab: 'journal'},
+      {day: 3, title: 'تنفس ملایم و سبک', task: '۲ دقیقه تنفس آرام با چشم باز کنار پنجره انجام بده.', actionLabel: 'شروع تنفس', targetTab: 'breathe', targetSubTab: 'breath'},
+      {day: 4, title: 'ساختن یک کارت مقابله شخصی', task: 'یک جمله مهربان که در روزهای سنگین به دردت می‌خورد ذخیره کن.', actionLabel: 'کارت مقابله', targetTab: 'breathe', targetSubTab: 'grounding'},
+      {day: 5, title: 'نور، گرما و صدای آتش', task: 'چند دقیقه کنار صدای آرام آتش یا خانه مادربزرگ استراحت کن.', actionLabel: 'صدای آرامش', targetTab: 'breathe', targetSubTab: 'sound'},
+      {day: 6, title: 'بررسی خواب و انرژی', task: 'ساعت خوابت را ثبت کن تا ببینی ارتباطش با انرژی فردایت چیست.', actionLabel: 'ثبت خواب', targetTab: 'journal', targetSubTab: 'sleep'},
+      {day: 7, title: 'گفتگو یا فال حافظ', task: 'یک بیت حافظ برای خودت بخوان و یک قدم کوچک مهربانانه انتخاب کن.', actionLabel: 'آیین حافظ', targetTab: 'culture', targetSubTab: 'hafez'},
+    ],
+  },
+  balance: {
+    title: 'برنامه ۷ روزه حفظ آرامش و خودآگاهی',
+    subtitle: 'یک روتین سبک روزانه برای نگه‌داشتن تعادل و شناخت بهتر احساساتت.',
+    days: [
+      {day: 1, title: 'ثبت حال امروز', task: 'با چند ثانیه تمرکز، حال امروزت را ثبت کن.', actionLabel: 'ثبت حال', targetTab: 'journal', targetSubTab: 'dashboard'},
+      {day: 2, title: 'سه خوبی هر روز', task: 'سه اتفاق کوچک و دلنشین امروزت را یادداشت کن.', actionLabel: 'شکرگزاری', targetTab: 'journal', targetSubTab: 'journal'},
+      {day: 3, title: '۳ دقیقه تنفس مربعی', task: 'قبل از شروع کار یا مطالعه، تمرکزت را با تنفس مربعی تازه کن.', actionLabel: 'تنفس مربعی', targetTab: 'breathe', targetSubTab: 'breath'},
+      {day: 4, title: 'مرور یک دانستنی سلامت روان', task: 'یک نکته کاربردی درباره خواب یا مرزهای سالم بخوان.', actionLabel: 'دانستنی‌ها', targetTab: 'culture', targetSubTab: 'tips'},
+      {day: 5, title: 'استراحت با صدای دریا', task: 'وسط روز ۱۰ دقیقه چشمانت را ببند و به صدای دریا گوش بده.', actionLabel: 'صدای دریا', targetTab: 'breathe', targetSubTab: 'sound'},
+      {day: 6, title: 'ثبت خواب هفتگی', task: 'کیفیت خواب دیشب را وارد کن تا نمودار هفتگی کامل‌تر شود.', actionLabel: 'ثبت خواب', targetTab: 'journal', targetSubTab: 'sleep'},
+      {day: 7, title: 'مرور گزارش هفتگی', task: 'الگوهای هفته‌ات را ببین و برای هفته آینده یک نیت آرام بگذار.', actionLabel: 'گزارش هفتگی', targetTab: 'journal', targetSubTab: 'dashboard'},
+    ],
+  },
+};
+
+export const MENTAL_HEALTH_TIPS: MentalHealthTip[] = [
+  {
+    id: 'tip-1',
+    category: 'اضطراب',
+    title: 'چرا بازدم طولانی اضطراب را سریع کم می‌کند؟',
+    summary: 'وقتی بازدم از دم طولانی‌تر است، عصب واگ پیام آرامش را مستقیماً به قلب می‌فرستد و تپش قلب آرام‌تر می‌شود.',
+    practice: 'همین الان ۳ بار به آرامی ۴ ثانیه دم بگیر و ۶ ثانیه بیرون بده.',
+    readTime: '۱ دقیقه',
+  },
+  {
+    id: 'tip-2',
+    category: 'خواب',
+    title: 'قانون ۲۰ دقیقه برای شب‌های بی‌خوابی',
+    summary: 'اگر بیشتر از ۲۰ دقیقه در تخت بیدار مانده‌ای، ماندن در تخت فقط ذهن را با بی‌قراری شرطی می‌کند.',
+    practice: 'چند دقیقه در نور ملایم یک یادداشت کوتاه بنویس و با صدای باران دوباره برگرد.',
+    readTime: '۱ دقیقه',
+  },
+  {
+    id: 'tip-3',
+    category: 'فکر و ذهن',
+    title: 'نام‌گذاری احساس، شدت آن را کمتر می‌کند',
+    summary: 'گفتن جمله «الان احساس نگرانی دارم» به جای «حالم خیلی بده» بخشی از مغز را فعال می‌کند که هیجان را تنظیم می‌کند.',
+    practice: 'اسم دقیق حال الانت را بگو: خسته، مضطرب، دلگیر یا بی‌حس؟',
+    readTime: '۱ دقیقه',
+  },
+  {
+    id: 'tip-4',
+    category: 'روابط',
+    title: 'مرز داشتن با مهربانی ممکن است',
+    summary: 'می‌توانی بدون توضیح طولانی یا احساس گناه بگویی: «ممنونم که یادم بودی، اما این هفته توان آمدن ندارم.»',
+    practice: 'قبل از جواب دادن به یک درخواست سخت، یک نفس عمیق بکش و مکث کن.',
+    readTime: '۲ دقیقه',
+  },
+  {
+    id: 'tip-5',
+    category: 'مهربانی با خود',
+    title: 'آیا با دوست صمیمی‌ات هم همین‌طور حرف می‌زدی؟',
+    summary: 'سرزنش کردن خود بعد از یک اشتباه، انگیزه را بیشتر نمی‌کند بلکه خستگی و تعلل می‌آورد.',
+    practice: 'جمله‌ای را که به خودت می‌گویی، یک بار از زبان یک دوست مهربان بازنویسی کن.',
+    readTime: '۱ دقیقه',
+  },
+  {
+    id: 'tip-6',
+    category: 'خبر و تمرکز',
+    title: 'رژیم خبری سبک برای حفظ سلامت روان',
+    summary: 'مرور مداوم خبرهای تلخ در طول روز، سیستم استرس بدن را در حالت آماده‌باش دائم نگه می‌دارد.',
+    practice: 'فقط یک زمان مشخص در روز را برای خبر بگذار و یک ساعت قبل از خواب دور باش.',
+    readTime: '۱ دقیقه',
+  },
+  {
+    id: 'tip-7',
+    category: 'شکرگزاری',
+    title: 'قدردانی جزئی مؤثرتر از قدردانی کلی است',
+    summary: 'به جای «بابت سلامتی ممنونم»، چیزهای ریز و واقعی مثل «طعم چای عصر» یا «پیام یک دوست» را بنویس.',
+    practice: 'امشب سه جزئیات کوچک روزت را در دفتر شکرگزاری ثبت کن.',
+    readTime: '۱ دقیقه',
+  },
+  {
+    id: 'tip-8',
+    category: 'تمرکز',
+    title: 'فکرهای ناتمام را روی کاغذ بریز',
+    summary: 'مغز برای کارهای انجام‌نشده حلقه باز می‌سازد و انرژی زیادی برای یادآوری آن‌ها می‌سوزاند.',
+    practice: '۳ دقیقه همه‌چیزهایی را که توی ذهنت می‌چرخد بدون نظم روی صفحه تخلیه ذهن بنویس.',
+    readTime: '۱ دقیقه',
+  },
+  {
+    id: 'tip-9',
+    category: 'اضطراب',
+    title: 'تفاوت نگرانی سازنده و نشخوار فکری',
+    summary: 'اگر یک فکر به یک قدم عملی امروز ختم شود، مفید است؛ اگر فقط در گذشته یا فردا بچرخد، نشخوار فکری است.',
+    practice: 'از خودت بپرس: «آیا همین الان کاری در کنترل من هست؟»',
+    readTime: '۲ دقیقه',
+  },
+  {
+    id: 'tip-10',
+    category: 'خواب',
+    title: 'نور صبح و خلق‌وخوی شب',
+    summary: 'دیدن چند دقیقه نور طبیعی در ابتدای روز به تنظیم ساعت درونی بدن و راحت‌تر خوابیدن شب کمک می‌کند.',
+    practice: 'صبح فردا ۵ دقیقه پرده را کنار بزن و چند نفس آرام کنار پنجره بکش.',
+    readTime: '۱ دقیقه',
+  },
+];
+

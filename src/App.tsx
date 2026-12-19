@@ -22,30 +22,36 @@ import {
   loadCbtEntries,
   loadChatHistory,
   loadCustomCopingCards,
+  loadDiaryEntries,
   loadEstekharehHistory,
   loadFamilyMoods,
   loadGoodThings,
   loadKonkoor,
   loadMoods,
   loadPrivacy,
+  loadSavedTips,
   loadScreenings,
   loadSleepLogs,
   loadVoiceMemories,
+  loadWellnessPlan,
   markAliveToday,
   saveAffirmFavs,
   saveBreathingStats,
   saveCbtEntries,
   saveChatHistory,
   saveCustomCopingCards,
+  saveDiaryEntries,
   saveEstekharehHistory,
   saveFamilyMoods,
   saveGoodThings,
   saveKonkoor,
   saveMoods,
   savePrivacy,
+  saveSavedTips,
   saveScreenings,
   saveSleepLogs,
   saveVoiceMemories,
+  saveWellnessPlan,
 } from './lib/storage';
 import type {
   BreathingStats,
@@ -53,6 +59,7 @@ import type {
   ChatMessage,
   CompanionMode,
   CustomCopingCard,
+  DiaryEntry,
   EstekharehEntry,
   FamilyMoodMember,
   GoodThingEntry,
@@ -62,6 +69,7 @@ import type {
   NavTab,
   PrivacySettings,
   ScreeningRecord,
+  SevenDayPlanState,
   SleepEntry,
   SoundTrack,
   VoiceMemoryItem,
@@ -81,8 +89,10 @@ function readInitialDark(): boolean {
 
 const ZERO_VOLUMES: Record<SoundTrack['id'], number> = {
   rain: 0,
-  samovar: 0,
+  sea: 0,
   forest: 0,
+  fire: 0,
+  samovar: 0,
   desert: 0,
   metro: 0,
 };
@@ -111,6 +121,9 @@ export default function App() {
     useState<EstekharehEntry[]>(loadEstekharehHistory);
   const [affirmFavs, setAffirmFavs] = useState<string[]>(loadAffirmFavs);
   const [customCards, setCustomCards] = useState<CustomCopingCard[]>(loadCustomCopingCards);
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(loadDiaryEntries);
+  const [wellnessPlan, setWellnessPlan] = useState<SevenDayPlanState | null>(loadWellnessPlan);
+  const [savedTips, setSavedTips] = useState<string[]>(loadSavedTips);
   const [aliveState, setAliveState] = useState(getAliveStatus);
 
   // Lifted ambient sound state so MiniSoundBar persists across all routes
@@ -202,6 +215,12 @@ export default function App() {
     saveMoods(next);
   };
 
+  const handleDeleteMood = (id: string) => {
+    const next = moods.filter((m) => m.id !== id);
+    setMoods(next);
+    saveMoods(next);
+  };
+
   const handleQuickMoodFromSenior = (mood: MoodId) => {
     handleAddMood({
       id: `m-${Date.now()}`,
@@ -216,8 +235,20 @@ export default function App() {
     saveSleepLogs(next);
   };
 
+  const handleDeleteSleep = (id: string) => {
+    const next = sleepLogs.filter((s) => s.id !== id);
+    setSleepLogs(next);
+    saveSleepLogs(next);
+  };
+
   const handleAddScreening = (record: ScreeningRecord) => {
     const next = [record, ...screenings];
+    setScreenings(next);
+    saveScreenings(next);
+  };
+
+  const handleDeleteScreening = (id: string) => {
+    const next = screenings.filter((r) => r.id !== id);
     setScreenings(next);
     saveScreenings(next);
   };
@@ -228,8 +259,20 @@ export default function App() {
     saveGoodThings(next);
   };
 
+  const handleDeleteGoodThing = (id: string) => {
+    const next = goodThings.filter((g) => g.id !== id);
+    setGoodThings(next);
+    saveGoodThings(next);
+  };
+
   const handleAddCbt = (entry: CbtEntry) => {
     const next = [entry, ...cbtEntries];
+    setCbtEntries(next);
+    saveCbtEntries(next);
+  };
+
+  const handleDeleteCbt = (id: string) => {
+    const next = cbtEntries.filter((c) => c.id !== id);
     setCbtEntries(next);
     saveCbtEntries(next);
   };
@@ -266,6 +309,17 @@ export default function App() {
     saveEstekharehHistory(next);
   };
 
+  const handleDeleteEstekhareh = (id: string) => {
+    const next = estekharehHistory.filter((h) => h.id !== id);
+    setEstekharehHistory(next);
+    saveEstekharehHistory(next);
+  };
+
+  const handleClearEstekharehHistory = () => {
+    setEstekharehHistory([]);
+    saveEstekharehHistory([]);
+  };
+
   const handleToggleAffirmFav = (id: string) => {
     const next = affirmFavs.includes(id)
       ? affirmFavs.filter((x) => x !== id)
@@ -286,6 +340,35 @@ export default function App() {
     saveCustomCopingCards(next);
   };
 
+  const handleAddDiary = (entry: DiaryEntry) => {
+    const next = [entry, ...diaryEntries];
+    setDiaryEntries(next);
+    saveDiaryEntries(next);
+  };
+
+  const handleUpdateDiary = (updated: DiaryEntry) => {
+    const next = diaryEntries.map((d) => (d.id === updated.id ? updated : d));
+    setDiaryEntries(next);
+    saveDiaryEntries(next);
+  };
+
+  const handleDeleteDiary = (id: string) => {
+    const next = diaryEntries.filter((d) => d.id !== id);
+    setDiaryEntries(next);
+    saveDiaryEntries(next);
+  };
+
+  const handleUpdateWellnessPlan = (plan: SevenDayPlanState | null) => {
+    setWellnessPlan(plan);
+    saveWellnessPlan(plan);
+  };
+
+  const handleToggleSavedTip = (id: string) => {
+    const next = savedTips.includes(id) ? savedTips.filter((x) => x !== id) : [id, ...savedTips];
+    setSavedTips(next);
+    saveSavedTips(next);
+  };
+
   const handleCompleteBreathing = () => {
     const next: BreathingStats = {
       totalSessions: breathing.totalSessions + 1,
@@ -297,6 +380,27 @@ export default function App() {
 
   const handlePressAlive = () => {
     setAliveState(markAliveToday());
+  };
+
+  const handleDataRestored = () => {
+    setMoods(loadMoods());
+    setSleepLogs(loadSleepLogs());
+    setScreenings(loadScreenings());
+    setGoodThings(loadGoodThings());
+    setCbtEntries(loadCbtEntries());
+    setMessages(loadChatHistory());
+    setFamilyMoods(loadFamilyMoods());
+    setPrivacy(loadPrivacy());
+    setKonkoor(loadKonkoor());
+    setBreathing(loadBreathingStats());
+    setMemories(loadVoiceMemories());
+    setEstekharehHistory(loadEstekharehHistory());
+    setAffirmFavs(loadAffirmFavs());
+    setCustomCards(loadCustomCopingCards());
+    setDiaryEntries(loadDiaryEntries());
+    setWellnessPlan(loadWellnessPlan());
+    setSavedTips(loadSavedTips());
+    setAliveState(getAliveStatus());
   };
 
   const handleDataCleared = () => {
@@ -316,6 +420,9 @@ export default function App() {
     setEstekharehHistory([]);
     setAffirmFavs([]);
     setCustomCards([]);
+    setDiaryEntries([]);
+    setWellnessPlan(null);
+    setSavedTips([]);
     setAliveState(getAliveStatus());
     handleStopAllSounds();
   };
@@ -339,6 +446,15 @@ export default function App() {
             latestMood={moods[0]}
             onQuickMood={handleQuickMoodFromSenior}
             breathingSessions={breathing.totalSessions}
+            wellnessPlan={wellnessPlan}
+            counts={{
+              moods: moods.length,
+              sleep: sleepLogs.length,
+              diary: diaryEntries.length,
+              gratitude: goodThings.length,
+              screenings: screenings.length,
+              cbt: cbtEntries.length,
+            }}
             localOnlyMode={privacy.localOnlyMode}
             onOpenPrivacy={() => setPrivacyOpen(true)}
             aliveState={aliveState}
@@ -379,44 +495,69 @@ export default function App() {
             customCards={customCards}
             onAddCustomCard={handleAddCustomCard}
             onDeleteCustomCard={handleDeleteCustomCard}
-            initialSubTab={
-              deepLink.tab === 'breathe' &&
-              (deepLink.subTab === 'breath' ||
-                deepLink.subTab === 'sound' ||
-                deepLink.subTab === 'calmbox' ||
-                deepLink.subTab === 'grounding')
-                ? deepLink.subTab
-                : 'breath'
-            }
+            initialSubTab={(() => {
+              if (deepLink.tab !== 'breathe' || !deepLink.subTab) return 'breath';
+              const base = deepLink.subTab.split(':')[0];
+              return base === 'breath' ||
+                base === 'sound' ||
+                base === 'calmbox' ||
+                base === 'grounding'
+                ? base
+                : 'breath';
+            })()}
           />
         )}
 
-        {activeTab === 'journal' && (
-          <JournalAndMoodView
-            key={`journal-${deepLink.tab === 'journal' ? deepLink.nonce : 0}`}
-            moods={moods}
-            onAddMood={handleAddMood}
-            sleepLogs={sleepLogs}
-            onAddSleep={handleAddSleep}
-            screenings={screenings}
-            onAddScreening={handleAddScreening}
-            goodThings={goodThings}
-            onAddGoodThings={handleAddGoodThings}
-            cbtEntries={cbtEntries}
-            onAddCbt={handleAddCbt}
-            breathing={breathing}
-            privacy={privacy}
-            initialSubTab={
-              deepLink.tab === 'journal' &&
-              (deepLink.subTab === 'dashboard' ||
-                deepLink.subTab === 'sleep' ||
-                deepLink.subTab === 'tests' ||
-                deepLink.subTab === 'journal')
-                ? deepLink.subTab
-                : 'dashboard'
-            }
-          />
-        )}
+        {activeTab === 'journal' && (() => {
+          const rawSub = deepLink.tab === 'journal' ? deepLink.subTab || '' : '';
+          const [base, anchor] = rawSub.split(':');
+          const subTab =
+            base === 'dashboard' || base === 'sleep' || base === 'tests' || base === 'journal'
+              ? base
+              : 'dashboard';
+          const testType = anchor === 'mood' ? 'PHQ-9' : 'GAD-7';
+          const scrollAnchor =
+            anchor === 'report' ||
+            anchor === 'plan' ||
+            anchor === 'diary' ||
+            anchor === 'gratitude' ||
+            anchor === 'dump' ||
+            anchor === 'cbt'
+              ? anchor
+              : undefined;
+          return (
+            <JournalAndMoodView
+              key={`journal-${deepLink.tab === 'journal' ? deepLink.nonce : 0}`}
+              moods={moods}
+              onAddMood={handleAddMood}
+              onDeleteMood={handleDeleteMood}
+              sleepLogs={sleepLogs}
+              onAddSleep={handleAddSleep}
+              onDeleteSleep={handleDeleteSleep}
+              screenings={screenings}
+              onAddScreening={handleAddScreening}
+              onDeleteScreening={handleDeleteScreening}
+              goodThings={goodThings}
+              onAddGoodThings={handleAddGoodThings}
+              onDeleteGoodThing={handleDeleteGoodThing}
+              diaryEntries={diaryEntries}
+              onAddDiary={handleAddDiary}
+              onUpdateDiary={handleUpdateDiary}
+              onDeleteDiary={handleDeleteDiary}
+              wellnessPlan={wellnessPlan}
+              onUpdateWellnessPlan={handleUpdateWellnessPlan}
+              onQuickJump={handleQuickJump}
+              cbtEntries={cbtEntries}
+              onAddCbt={handleAddCbt}
+              onDeleteCbt={handleDeleteCbt}
+              breathing={breathing}
+              privacy={privacy}
+              initialSubTab={subTab}
+              initialTestType={testType}
+              initialAnchor={scrollAnchor}
+            />
+          );
+        })()}
 
         {activeTab === 'culture' && (
           <CultureAndRitualView
@@ -424,14 +565,19 @@ export default function App() {
             privacy={privacy}
             estekharehHistory={estekharehHistory}
             onAddEstekhareh={handleAddEstekhareh}
+            onDeleteEstekhareh={handleDeleteEstekhareh}
+            onClearEstekharehHistory={handleClearEstekharehHistory}
             affirmFavs={affirmFavs}
             onToggleAffirmFav={handleToggleAffirmFav}
+            savedTips={savedTips}
+            onToggleSavedTip={handleToggleSavedTip}
             initialSubTab={
               deepLink.tab === 'culture' &&
               (deepLink.subTab === 'taarof' ||
                 deepLink.subTab === 'hafez' ||
                 deepLink.subTab === 'estekhareh' ||
-                deepLink.subTab === 'affirmations')
+                deepLink.subTab === 'affirmations' ||
+                deepLink.subTab === 'tips')
                 ? deepLink.subTab
                 : 'taarof'
             }
@@ -440,6 +586,7 @@ export default function App() {
 
         {activeTab === 'special' && (
           <SpecialModesView
+            key={`special-${deepLink.tab === 'special' ? deepLink.nonce : 0}`}
             konkoor={konkoor}
             onUpdateKonkoor={handleUpdateKonkoor}
             familyMoods={familyMoods}
@@ -449,6 +596,14 @@ export default function App() {
             privacy={privacy}
             onUpdatePrivacy={handleUpdatePrivacy}
             onQuickMoodFromSenior={handleQuickMoodFromSenior}
+            initialSubTab={
+              deepLink.tab === 'special' &&
+              (deepLink.subTab === 'senior' ||
+                deepLink.subTab === 'konkoor' ||
+                deepLink.subTab === 'family')
+                ? deepLink.subTab
+                : 'senior'
+            }
           />
         )}
 
@@ -475,6 +630,7 @@ export default function App() {
         privacy={privacy}
         onUpdatePrivacy={handleUpdatePrivacy}
         onDataCleared={handleDataCleared}
+        onDataRestored={handleDataRestored}
       />
     </div>
   );
