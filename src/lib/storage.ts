@@ -1,4 +1,5 @@
 import type {
+  BookingRequest,
   BreathingStats,
   CbtEntry,
   ChatMessage,
@@ -13,6 +14,7 @@ import type {
   PrivacySettings,
   ReminderSettings,
   ScreeningRecord,
+  SelfDiscoveryResult,
   SevenDayPlanState,
   SleepEntry,
   VoiceMemoryItem,
@@ -42,13 +44,15 @@ export const STORAGE_KEYS = {
   courseProgress: 'nafas_courses_v1',
   reminders: 'nafas_reminders_v1',
   readNotices: 'nafas_read_notices_v1',
+  selfDiscovery: 'nafas_self_discovery_v1',
+  bookings: 'nafas_bookings_v1',
   theme: 'nafas_theme_v1',
 } as const;
 
 export const STORAGE_LABELS: Record<string, string> = {
   [STORAGE_KEYS.moods]: 'ثبت‌های حال روزانه',
   [STORAGE_KEYS.sleep]: 'ثبت‌های خواب',
-  [STORAGE_KEYS.screenings]: 'تاریخچه سنجش اضطراب و افسردگی',
+  [STORAGE_KEYS.screenings]: 'تاریخچه سنجش اضطراب و روحیه',
   [STORAGE_KEYS.goodThings]: 'دفتر قدردانی و شکرگزاری',
   [STORAGE_KEYS.diary]: 'دفتر خاطرات شخصی',
   [STORAGE_KEYS.wellnessPlan]: 'برنامه ۷ روزه اختصاصی',
@@ -57,6 +61,8 @@ export const STORAGE_LABELS: Record<string, string> = {
   [STORAGE_KEYS.courseProgress]: 'پیشرفت دوره‌های مدیتیشن',
   [STORAGE_KEYS.reminders]: 'تنظیمات یادآور صبحگاهی و تنفس',
   [STORAGE_KEYS.readNotices]: 'پیام‌های خوانده‌شده نَفَس',
+  [STORAGE_KEYS.selfDiscovery]: 'نتایج آزمون‌های خودشناسی',
+  [STORAGE_KEYS.bookings]: 'درخواست‌های نوبت مشاوره',
   [STORAGE_KEYS.cbt]: 'برگه‌های بازنگری افکار',
   [STORAGE_KEYS.chat]: 'تاریخچه گفتگو با همراه',
   [STORAGE_KEYS.family]: 'حلقه خانواده محلی',
@@ -317,6 +323,16 @@ export const saveReminders = (r: ReminderSettings) => safeWrite(STORAGE_KEYS.rem
 export const loadReadNotices = (): string[] =>
   safeReadArray<string>(STORAGE_KEYS.readNotices).filter((id) => typeof id === 'string');
 export const saveReadNotices = (ids: string[]) => safeWrite(STORAGE_KEYS.readNotices, ids);
+
+export const loadSelfDiscoveryResults = (): SelfDiscoveryResult[] =>
+  safeReadArray<SelfDiscoveryResult>(STORAGE_KEYS.selfDiscovery);
+export const saveSelfDiscoveryResults = (items: SelfDiscoveryResult[]) =>
+  safeWrite(STORAGE_KEYS.selfDiscovery, items.slice(0, 60));
+
+export const loadBookings = (): BookingRequest[] =>
+  safeReadArray<BookingRequest>(STORAGE_KEYS.bookings);
+export const saveBookings = (items: BookingRequest[]) =>
+  safeWrite(STORAGE_KEYS.bookings, items.slice(0, 30));
 
 export function getTodayIsoDate(): string {
   const now = new Date();

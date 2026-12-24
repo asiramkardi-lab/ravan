@@ -271,3 +271,69 @@ export interface AppNotice {
   body: string;
 }
 
+export interface SelfDiscoveryQuiz {
+  id: string;
+  title: string;
+  subtitle: string;
+  note: string;
+  questions: string[];
+  results: Array<{
+    maxScore: number;
+    label: string;
+    summary: string;
+    nextStep: string;
+  }>;
+}
+
+export interface SelfDiscoveryResult {
+  id: string;
+  quizId: string;
+  quizTitle: string;
+  score: number;
+  maxScore: number;
+  label: string;
+  summary: string;
+  nextStep: string;
+  createdAt: string;
+}
+
+export interface PsychologistProfile {
+  id: string;
+  name: string;
+  title: string;
+  licenseCode: string;
+  specialty: string;
+  experienceYears: number;
+  sessionMinutes: number;
+  feeLabel: string;
+  availableSlots: string[];
+  bio: string;
+  focusTags: string[];
+}
+
+export interface BookingRequest {
+  id: string;
+  psychologistId: string;
+  psychologistName: string;
+  specialty: string;
+  slot: string;
+  mode: 'صوتی' | 'تصویری';
+  note: string;
+  createdAt: string;
+}
+
+export interface RelationshipGuide {
+  id: string;
+  category: string;
+  title: string;
+  summary: string;
+  signs: string[];
+  practice: string;
+}
+
+export interface AnonymousQuestion {
+  id: string;
+  topic: string;
+  question: string;
+  answer: string;
+}

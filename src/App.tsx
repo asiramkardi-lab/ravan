@@ -24,6 +24,7 @@ import {
   getAliveStatus,
   getTodayIsoDate,
   loadAffirmFavs,
+  loadBookings,
   loadBreathingStats,
   loadCbtEntries,
   loadChatHistory,
@@ -41,11 +42,13 @@ import {
   loadReminders,
   loadSavedTips,
   loadScreenings,
+  loadSelfDiscoveryResults,
   loadSleepLogs,
   loadVoiceMemories,
   loadWellnessPlan,
   markAliveToday,
   saveAffirmFavs,
+  saveBookings,
   saveBreathingStats,
   saveCbtEntries,
   saveChatHistory,
@@ -63,11 +66,13 @@ import {
   saveReminders,
   saveSavedTips,
   saveScreenings,
+  saveSelfDiscoveryResults,
   saveSleepLogs,
   saveVoiceMemories,
   saveWellnessPlan,
 } from './lib/storage';
 import type {
+  BookingRequest,
   BreathingStats,
   CbtEntry,
   ChatMessage,
@@ -85,6 +90,7 @@ import type {
   PrivacySettings,
   ReminderSettings,
   ScreeningRecord,
+  SelfDiscoveryResult,
   SevenDayPlanState,
   SleepEntry,
   SoundTrack,
@@ -154,6 +160,10 @@ export default function App() {
   const [courseProgress, setCourseProgress] = useState<Record<string, number[]>>(loadCourseProgress);
   const [reminders, setReminders] = useState<ReminderSettings>(loadReminders);
   const [readNotices, setReadNotices] = useState<string[]>(loadReadNotices);
+  const [selfDiscoveryResults, setSelfDiscoveryResults] = useState<SelfDiscoveryResult[]>(
+    loadSelfDiscoveryResults,
+  );
+  const [bookings, setBookings] = useState<BookingRequest[]>(loadBookings);
   const [aliveState, setAliveState] = useState(getAliveStatus);
 
   // Lifted ambient sound state so MiniSoundBar persists across all routes
@@ -502,6 +512,32 @@ export default function App() {
     awardPetXp(5);
   };
 
+  const handleSaveSelfDiscovery = (result: SelfDiscoveryResult) => {
+    const next = [result, ...selfDiscoveryResults];
+    setSelfDiscoveryResults(next);
+    saveSelfDiscoveryResults(next);
+    awardPetXp(15);
+  };
+
+  const handleDeleteSelfDiscovery = (id: string) => {
+    const next = selfDiscoveryResults.filter((r) => r.id !== id);
+    setSelfDiscoveryResults(next);
+    saveSelfDiscoveryResults(next);
+  };
+
+  const handleAddBooking = (booking: BookingRequest) => {
+    const next = [booking, ...bookings];
+    setBookings(next);
+    saveBookings(next);
+    awardPetXp(5);
+  };
+
+  const handleDeleteBooking = (id: string) => {
+    const next = bookings.filter((b) => b.id !== id);
+    setBookings(next);
+    saveBookings(next);
+  };
+
   const handleDataRestored = () => {
     setMoods(loadMoods());
     setSleepLogs(loadSleepLogs());
@@ -524,6 +560,8 @@ export default function App() {
     setCourseProgress(loadCourseProgress());
     setReminders(loadReminders());
     setReadNotices(loadReadNotices());
+    setSelfDiscoveryResults(loadSelfDiscoveryResults());
+    setBookings(loadBookings());
     setAliveState(getAliveStatus());
   };
 
@@ -551,6 +589,8 @@ export default function App() {
     setCourseProgress({});
     setReminders(DEFAULT_REMINDERS);
     setReadNotices([]);
+    setSelfDiscoveryResults([]);
+    setBookings([]);
     setAliveState(getAliveStatus());
     handleStopAllSounds();
   };
@@ -800,7 +840,15 @@ export default function App() {
             key={`library-${deepLink.tab === 'library' ? deepLink.nonce : 0}`}
             initialSubTab={(() => {
               const sub = deepLink.tab === 'library' ? deepLink.subTab : undefined;
-              const allowed: LibrarySubTab[] = ['stories', 'courses', 'pet', 'notices'];
+              const allowed: LibrarySubTab[] = [
+                'stories',
+                'courses',
+                'discovery',
+                'experts',
+                'relationships',
+                'pet',
+                'notices',
+              ];
               return allowed.includes(sub as LibrarySubTab) ? (sub as LibrarySubTab) : 'stories';
             })()}
             petState={petState}
@@ -814,6 +862,12 @@ export default function App() {
             onMarkNoticeRead={handleMarkNoticeRead}
             onMarkAllNoticesRead={handleMarkAllNoticesRead}
             onPlayStorySound={handlePlayStorySound}
+            selfDiscoveryResults={selfDiscoveryResults}
+            onSaveSelfDiscovery={handleSaveSelfDiscovery}
+            onDeleteSelfDiscovery={handleDeleteSelfDiscovery}
+            bookings={bookings}
+            onAddBooking={handleAddBooking}
+            onDeleteBooking={handleDeleteBooking}
           />
         )}
 

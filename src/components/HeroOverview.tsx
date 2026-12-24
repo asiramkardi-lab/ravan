@@ -28,6 +28,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  UserCheck,
   Users,
   Wind,
 } from 'lucide-react';
@@ -388,10 +389,34 @@ export function HeroOverview({
     {
       id: 'courses',
       label: 'دوره‌های مدیتیشن',
-      sublabel: '۷ و ۱۰ روزه',
+      sublabel: '۷ تا ۲۱ روزه',
       icon: GraduationCap,
       tintClass: TONE_PINE,
       onClick: () => onQuickJump('library', 'courses'),
+    },
+    {
+      id: 'discovery',
+      label: 'آزمون خودشناسی',
+      sublabel: 'دلبستگی، عزت‌نفس',
+      icon: Compass,
+      tintClass: TONE_GOLD,
+      onClick: () => onQuickJump('library', 'discovery'),
+    },
+    {
+      id: 'experts',
+      label: 'روان‌شناسان',
+      sublabel: 'معرفی و یادآور نوبت',
+      icon: UserCheck,
+      tintClass: TONE_SLATE,
+      onClick: () => onQuickJump('library', 'experts'),
+    },
+    {
+      id: 'relationships',
+      label: 'روابط و خانواده',
+      sublabel: 'راهنما و پرسش‌ها',
+      icon: HeartHandshake,
+      tintClass: TONE_CLAY,
+      onClick: () => onQuickJump('library', 'relationships'),
     },
     {
       id: 'pet',
@@ -549,6 +574,93 @@ export function HeroOverview({
           </div>
         </div>
       </section>
+
+      {/* Personalized Right-Now Suggestion */}
+      {(() => {
+        const hour = new Date().getHours();
+        const mood = latestMood?.mood;
+        const suggestion =
+          mood === 'anxious'
+            ? {
+                kicker: 'پیشنهاد همین الان برای تو',
+                title: 'ذهنت کمی شلوغه؛ ۹۰ ثانیه نفس آرام بگیر',
+                desc: 'با ریتم کوتاه آرامش فوری، ضربان قلب و تنش بدن آهسته‌تر می‌شود.',
+                cta: 'شروع آرامش فوری',
+                icon: Wind,
+                action: () => onOpenSos('sos'),
+              }
+            : mood === 'tired' || hour >= 22 || hour < 5
+              ? {
+                  kicker: 'پیشنهاد همین الان برای تو',
+                  title: 'یک داستان شبانه آرام برای راحت‌تر خوابیدن',
+                  desc: 'متن نرم همراه صدای باران، کمک می‌کند امشب سبک‌تر به خواب بروی.',
+                  cta: 'داستان‌های خواب',
+                  icon: Moon,
+                  action: () => onQuickJump('library', 'stories'),
+                }
+              : mood === 'numb'
+                ? {
+                    kicker: 'پیشنهاد همین الان برای تو',
+                    title: 'کمی بیشتر با حال و الگوی درونت آشنا شو',
+                    desc: 'یک آزمون کوتاه خودشناسی (دلبستگی، عزت‌نفس یا خستگی کار) بردار.',
+                    cta: 'رفتن به خودشناسی',
+                    icon: Compass,
+                    action: () => onQuickJump('library', 'discovery'),
+                  }
+                : mood === 'calm'
+                  ? {
+                      kicker: 'پیشنهاد همین الان برای تو',
+                      title: 'حالت خوبه؛ زمان خوبی برای ساختن یک عادت ماندگاره',
+                      desc: 'یکی از مسیرهای ۷، ۱۴ یا ۲۱ روزه اعتمادبه‌نفس، خواب یا روابط را ببین.',
+                      cta: 'مشاهده دوره‌ها',
+                      icon: GraduationCap,
+                      action: () => onQuickJump('library', 'courses'),
+                    }
+                  : hour >= 5 && hour < 12
+                    ? {
+                        kicker: 'پیشنهاد همین الان برای تو',
+                        title: 'روزت را با یک نفس آرام و شروع سبک آغاز کن',
+                        desc: 'دو دقیقه تنفس منظم، تمرکز و حال خوب صبحگاه را بیشتر می‌کند.',
+                        cta: 'تمرین تنفس',
+                        icon: Sparkles,
+                        action: () => onQuickJump('breathe', 'breath'),
+                      }
+                    : {
+                        kicker: 'پیشنهاد همین الان برای تو',
+                        title: 'یک گفتگوی کوتاه یا نگاهی به راهنمای روابط',
+                        desc: 'اگر موضوعی فکرت را درگیر کرده، همین الان با همراه صمیمی درد دل کن.',
+                        cta: 'گفتگو با همراه',
+                        icon: MessageCircleHeart,
+                        action: () => onNavigate('companion'),
+                      };
+        const Icon = suggestion.icon;
+        return (
+          <section className="sanctuary-panel-soft rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="h-11 w-11 shrink-0 rounded-2xl bg-[#E2EFEA] dark:bg-[#19302B] text-[#155249] dark:text-[#7CC4B4] flex items-center justify-center">
+                <Icon className="h-5 w-5" />
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <p className="text-[11px] font-medium text-[#9C7232] dark:text-[#D9BA7C]">
+                  {suggestion.kicker}
+                </p>
+                <p className="font-poetic text-base sm:text-lg font-semibold text-[#18211F] dark:text-[#F0ECE4]">
+                  {suggestion.title}
+                </p>
+                <p className="text-xs text-[#56605D] dark:text-[#9BA8A4]">{suggestion.desc}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={suggestion.action}
+              className="shrink-0 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-[#155249] dark:bg-[#7CC4B4] px-5 py-2 text-xs font-semibold text-[#FFFCF7] dark:text-[#0C1412] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
+            >
+              <span>{suggestion.cta}</span>
+              <ArrowLeft className="h-3.5 w-3.5" />
+            </button>
+          </section>
+        );
+      })()}
 
       {/* Active 7-Day Plan Resume Banner */}
       {wellnessPlan && (() => {

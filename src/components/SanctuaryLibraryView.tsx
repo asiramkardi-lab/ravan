@@ -5,13 +5,16 @@ import {
   Check,
   CheckCheck,
   CloudRain,
+  Compass,
   Flame,
   GraduationCap,
   Heart,
+  HeartHandshake,
   Lock,
   Moon,
   Sparkles,
   Sun,
+  UserCheck,
 } from 'lucide-react';
 import {
   APP_NOTICES,
@@ -22,10 +25,28 @@ import {
   SOUND_TRACKS,
 } from '../data/persianContent';
 import {toPersianDigits} from '../lib/storage';
-import type {CompanionPetState, ReminderSettings, SoundTrack} from '../types';
+import type {
+  BookingRequest,
+  CompanionPetState,
+  ReminderSettings,
+  SelfDiscoveryResult,
+  SoundTrack,
+} from '../types';
+import {
+  ExpertsPanel,
+  RelationshipsAndQaPanel,
+  SelfDiscoveryPanel,
+} from './SelfDiscoveryAndExpertsPanels';
 import {SpeakButton} from './VoiceControls';
 
-export type LibrarySubTab = 'stories' | 'courses' | 'pet' | 'notices';
+export type LibrarySubTab =
+  | 'stories'
+  | 'courses'
+  | 'discovery'
+  | 'experts'
+  | 'relationships'
+  | 'pet'
+  | 'notices';
 
 interface SanctuaryLibraryViewProps {
   initialSubTab?: LibrarySubTab;
@@ -40,6 +61,12 @@ interface SanctuaryLibraryViewProps {
   onMarkNoticeRead: (id: string) => void;
   onMarkAllNoticesRead: () => void;
   onPlayStorySound: (trackId: SoundTrack['id']) => void;
+  selfDiscoveryResults: SelfDiscoveryResult[];
+  onSaveSelfDiscovery: (result: SelfDiscoveryResult) => void;
+  onDeleteSelfDiscovery: (id: string) => void;
+  bookings: BookingRequest[];
+  onAddBooking: (booking: BookingRequest) => void;
+  onDeleteBooking: (id: string) => void;
 }
 
 function getPersianSeasonalEvent(): {title: string; subtitle: string; goal: number} {
@@ -206,6 +233,12 @@ export function SanctuaryLibraryView({
   onMarkNoticeRead,
   onMarkAllNoticesRead,
   onPlayStorySound,
+  selfDiscoveryResults,
+  onSaveSelfDiscovery,
+  onDeleteSelfDiscovery,
+  bookings,
+  onAddBooking,
+  onDeleteBooking,
 }: SanctuaryLibraryViewProps) {
   const [subTab, setSubTab] = useState<LibrarySubTab>(initialSubTab);
   const [activeStoryId, setActiveStoryId] = useState(SLEEP_STORIES[0].id);
@@ -293,7 +326,10 @@ export function SanctuaryLibraryView({
 
   const tabs: Array<{id: LibrarySubTab; label: string; icon: typeof Moon}> = [
     {id: 'stories', label: 'داستان‌های خواب', icon: Moon},
-    {id: 'courses', label: 'دوره‌های مدیتیشن', icon: GraduationCap},
+    {id: 'courses', label: 'دوره‌ها (۷ تا ۲۱ روز)', icon: GraduationCap},
+    {id: 'discovery', label: 'خودشناسی', icon: Compass},
+    {id: 'experts', label: 'روان‌شناسان', icon: UserCheck},
+    {id: 'relationships', label: 'روابط و خانواده', icon: HeartHandshake},
     {id: 'pet', label: 'گنجشک نَفَس', icon: Heart},
     {
       id: 'notices',
@@ -307,13 +343,13 @@ export function SanctuaryLibraryView({
       {/* Header */}
       <section className="space-y-2">
         <p className="text-xs font-medium text-[#9C7232] dark:text-[#D9BA7C]">
-          کتابخانه آرامش و همراهی روزانه
+          کتابخانه، خودشناسی و همراهی روزانه
         </p>
         <h1 className="font-poetic text-2xl sm:text-4xl font-bold text-[#18211F] dark:text-[#F0ECE4]">
-          داستان‌های شبانه، دوره‌های کوتاه و گنجشک نَفَس
+          مسیرهای آرامش، خودشناسی و گفتگو با متخصص
         </h1>
         <p className="text-sm text-[#56605D] dark:text-[#9BA8A4] max-w-2xl">
-          همه تمرین‌ها و داستان‌ها کوتاه، بدون فشار و مناسب زندگی روزمره هستند؛ همه‌چیز روی دستگاه خودت ذخیره می‌شود.
+          همه تمرین‌ها، آزمون‌ها و راهنماها ساده، آرام و مناسب زندگی روزمره هستند و فقط روی دستگاه خودت ذخیره می‌شوند.
         </p>
       </section>
 
@@ -874,6 +910,33 @@ export function SanctuaryLibraryView({
           </section>
         </div>
       )}
+
+      {/* 5. SELF-DISCOVERY QUIZZES */}
+      {subTab === 'discovery' && (
+        <SelfDiscoveryPanel
+          results={selfDiscoveryResults}
+          onSaveResult={(record) => {
+            onSaveSelfDiscovery(record);
+            notify('نتیجه خودشناسی روی دستگاه خودت ذخیره شد.');
+          }}
+          onDeleteResult={onDeleteSelfDiscovery}
+        />
+      )}
+
+      {/* 6. PSYCHOLOGISTS & DEMO BOOKINGS */}
+      {subTab === 'experts' && (
+        <ExpertsPanel
+          bookings={bookings}
+          onAddBooking={(booking) => {
+            onAddBooking(booking);
+            notify('یادآور درخواست نوبت (نمونه نمایشی) روی دستگاه ذخیره شد.');
+          }}
+          onDeleteBooking={onDeleteBooking}
+        />
+      )}
+
+      {/* 7. RELATIONSHIPS, FAMILY & ANONYMOUS Q&A */}
+      {subTab === 'relationships' && <RelationshipsAndQaPanel />}
     </div>
   );
 }
